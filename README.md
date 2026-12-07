@@ -44,7 +44,8 @@ Calendar / Open Data API ── npm run data:fetch ──▶ data/snapshot/*.jso
     `/v3/Courses/{termCode}` for the last three terms; term codes are 1 + YY + start month, e.g.
     1269 = Fall 2026). `.env` is gitignored, and only this script reads it.
   - **Otherwise:** it reads the public 2026–27 Undergraduate Calendar API. No key is needed. Use
-    `--source=calendar|openapi` to choose a source.
+    `--source=calendar|openapi` to choose a source, for both `data:fetch` and `data:build`.
+    `data:build` uses the Open Data snapshot when it exists.
 - `data:build` parses every requisite into a tree. It **fails** if:
   - a plan names a course that is missing from the snapshot
   - the prerequisite graph has a cycle
@@ -87,12 +88,13 @@ Calendar questions that are still open, and the choices the app makes for now, a
 | Data scripts | Node + TypeScript via `tsx`, `node-html-parser` for Calendar HTML |
 | Tests | Vitest |
 
-**Change from the spec's stack:** the spec expected the Open Data API to be the only data source.
-No API key was available, so I added a second source: the public Kuali Calendar API, which is
-the source behind the official Undergraduate Calendar and needs no key. Its requisites come as
-structured HTML lists, not free text, so `src/lib/parseCalendar.ts` parses them. The Open Data
-text parser (`src/lib/parseText.ts`) is still used when a key is present, and it is tested on 265
-real Open Data strings (98% parse fully). Everything else follows the spec.
+**Change from the spec's data source:** the spec names the Open Data API as the only source. The
+committed snapshot does come from it (terms 1261, 1265 and 1269). I added a second source, the
+public Kuali Calendar API, which is the source behind the official Undergraduate Calendar and
+needs no key. It serves as a keyless fallback and as a cross-check: `data/OPEN_QUESTIONS.md` lists
+where the two disagree. Calendar requisites come as structured HTML, so they have their own parser
+(`src/lib/parseCalendar.ts`). Open Data text goes through `src/lib/parseText.ts`. Plan-course
+requisites parse fully at 99.5% from the Open Data API and at 99.5% from the Calendar.
 
 ## Layout
 

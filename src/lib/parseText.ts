@@ -13,8 +13,18 @@ export function parseRequirementsText(text: string | null | undefined): ReqNode 
   if (!text || !text.trim()) return null;
   const clean = text
     .replace(/\s+/g, ' ')
-    // Cross-listed pairs written "EMLS/ENGL 129R" -> "EMLS 129R/ENGL 129R"
-    .replace(/\b([A-Z]{2,8})\/([A-Z]{2,8}) ?(\d{3}[A-Z]?)\b/g, '$1 $3/$2 $3')
+    // Typos seen in real data: "ENGL109" -> "ENGL 109", "ECE2 52" -> "ECE 252",
+    // "241CS/241E" -> "241/241E".
+    .replace(/\b([A-Z]{2,8})(\d) (\d{2})\b/g, '$1 $2$3')
+    .replace(/\b([A-Z]{2,8})(\d{3}[A-Z]?)\b/g, '$1 $2')
+    .replace(/\b(\d{3})[A-Z]{2,8}(?=\/)/g, '$1')
+    // Cross-listed codes written "EMLS/ENGL 129R" or "CIVE/ENVE/GEOE 392" -> "EMLS 129R/ENGL 129R"
+    .replace(/\b((?:[A-Z]{2,8}\/)+[A-Z]{2,8}) ?(\d{3}[A-Z]?)\b/g, (_m, subs: string, num: string) =>
+      subs
+        .split('/')
+        .map((x) => `${x} ${num}`)
+        .join('/'),
+    )
     .trim();
   const sections: { label: string; body: string }[] = [];
   const matches = [...clean.matchAll(SECTION_RE)];
@@ -115,7 +125,9 @@ function balance(s: string): string {
 
 const COURSE_IN_TEXT = /\b[A-Z]{2,8} ?\d{3}[A-Z]?\b/;
 const RESTRICTION_WORDS =
-  /\b(students?|not open|open only|only open|open to|honours|program|faculty|faculties|plan|majors?|BCFM|BSE|BCS|BMath)\b/i;
+  /\b(students?|not open|open only|only open|open to|only|honours|hon|program|faculty|faculties|plan|majors?|option|specialization|engineering|BCFM|BSE|BCS|BMath)\b/i;
+/** Requirements that are not courses: milestones, unit counts, "200-level STAT course". */
+const NON_COURSE = /\bmilestone\b|\bunits?\b|\b\d00-level\b/i;
 const LEVEL_ONLY = /^(?:level|lev|levge)?\s*(?:at least\s*)?(\d[AB])\b\s*([^()]*)$/i;
 const AVERAGE = /\baverage\b/i;
 
@@ -125,6 +137,12 @@ function parseClause(clause: string): ReqNode {
     .replace(/^\(?for [^)]*? students\)?\s*/i, '')
     .replace(/(\d)(or|and)(\d)/gi, '$1 $2 $3');
   if (!COURSE_IN_TEXT.test(c) && AVERAGE.test(c)) return { kind: 'external', text: c };
+  if (!COURSE_IN_TEXT.test(c) && NON_COURSE.test(c)) return { kind: 'external', text: c };
+  // "CO 255, CO 365 Cumulative overall average of at least 80%": courses, then an average.
+  const avg = COURSE_IN_TEXT.test(c) ? c.search(/\b(cumulative|overall|major)\b[^;]*\baverage\b/i) : -1;
+  if (avg > 0) {
+    return simplify({ kind: 'all', items: [parseClause(c.slice(0, avg)), { kind: 'external', text: c.slice(avg).trim() }] });
+  }
   const level = LEVEL_ONLY.exec(c);
   if (level) return levelNode(level[1], level[2], c);
   if (!COURSE_IN_TEXT.test(c) && RESTRICTION_WORDS.test(c) && !/\b4U\b/.test(c)) return restrictionNode(c);
@@ -220,10 +238,18 @@ const FILLER = new Set([
 function tokenize(src: string): Tok[] {
   const toks: Tok[] = [];
   let s = src.replace(/\bor higher\b/gi, ' ').replace(/\bor better\b/gi, ' ');
+  // "A or for Mathematics students one of B, C" -> "A or (Mathematics students only and one of B, C)".
+  s = s.replace(/\bor for ([A-Z][A-Za-z ]*?) students one of ([^;)]*)/g, (_m, who: string, rest: string) => ` or ( \u0001${who} students only\u0002 and one of ${rest} )`);
+  // Programs listed as alternatives to courses: "Software Engineering Option",
+  // "BMath (CS) Bioinformatics Specialization", "Honours Software Engineering".
+  s = s.replace(
+    /\b(?:(?:BCS|BMath(?: \(CS\))?)\s+)?(?:[A-Z][A-Za-z]+\s+)+(?:Option|Specialization)\b|\bHonours(?:\s+(?!or\b|and\b)[A-Z][A-Za-z]+)+/g,
+    (m) => ` \u0001${m} only\u0002 `,
+  );
   // Embedded restriction / level / external phrases run to the next separator.
-  s = s.replace(/\b(not open to|open only to|only open to)\b[^;)]*/gi, (m) => ` \u0001${m}\u0002 `);
+  s = s.replace(/\b(not open to|open only to|only open to)\b[^;)]*/gi, (m) => ` \u0001${m.replace(/[\u0001\u0002]/g, '')}\u0002 `);
   const re =
-    /\u0001([^\u0002]*)\u0002|(\()|(\))|(,|;|&)|(\/)|\b(one of|one)\b|\b(and)\b|\b(or)\b|(\d{2,3})\s?%|\blevel at least (\d[AB])\b((?:\s+(?:or\s+)?(?![A-Z]{2,8}\s?\d)(?!or\b|and\b)[A-Za-z][A-Za-z/&'.-]*)*)|\b(4U [A-Z][A-Za-z ]*?)(?=\s+or\b|\s*[,;)]|$)|\b([A-Z]{2,8})\s?(\d{3}[A-Z]?)\b|\b(\d{3}[A-Z]?)\b|([A-Za-z][A-Za-z'.-]*)/gi;
+    /\u0001([^\u0002]*)\u0002|(\()|(\))|(,|;|&)|(\/)|\b(one of|1 of|one)\b|\b(and)\b|\b(or)\b|(\d{2,3})\s?%|\blevel at least (\d[AB])\b((?:\s+(?:or\s+)?(?![A-Z]{2,8}\s?\d)(?!or\b|and\b)[A-Za-z][A-Za-z/&'.-]*)*)|\b(4U [A-Z][A-Za-z ]*?)(?=\s+or\b|\s*[,;)]|$)|\b([A-Z]{2,8})\s?(\d{3}[A-Z]?)\b|\b(\d{3}[A-Z]?)\b|([A-Za-z][A-Za-z'.-]*)/gi;
   for (const m of s.matchAll(re)) {
     if (m[1] !== undefined) toks.push({ t: 'restrict', text: m[1].trim() });
     else if (m[2]) toks.push({ t: 'lp' });
@@ -277,7 +303,17 @@ class ExprParser {
       if (!t || (t.t === 'rp' && inParens)) break;
       if (t.t === 'sep') {
         this.i++;
-        if (this.peek()?.t === 'or') this.i++; // ", or"
+        if (this.peek()?.t === 'or') {
+          // "(A and B), or C": the "or" joins the previous item with the next one.
+          this.i++;
+          if (!this.peek() || this.peek()?.t === 'rp') break;
+          const prev = items.pop()!;
+          const next = this.orExpr();
+          const left = prev.kind === 'oneOf' ? prev.items : [prev];
+          const right = next.kind === 'oneOf' ? next.items : [next];
+          items.push({ kind: 'oneOf', items: [...left, ...right] });
+          continue;
+        }
         if (!this.peek() || this.peek()?.t === 'rp') break;
         items.push(this.orExpr());
         continue;

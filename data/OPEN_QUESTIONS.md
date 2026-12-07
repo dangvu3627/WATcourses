@@ -24,9 +24,9 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
 
 ## Calendar data issues
 
-7. **CS 448 has an empty prerequisite list.** "Must have completed the following:" is followed by
-   no items. Its text is shown raw, and it is the one course in the parse report that does not
-   parse fully.
+7. **CS 448 has an empty prerequisite list in the Calendar.** "Must have completed the
+   following:" is followed by no items. The Open Data text ("CS 350 or SE 350") is complete, and
+   the committed snapshot now uses it.
 8. **GENE 123 / MTE 120 (Digital Hardware, "one of").** The Calendar restricts GENE 123 to
    Management Engineering and MTE 120 to Mechatronics. Every option is closed to CS students, so
    the app keeps both, flags them "Restricted in Calendar", and defaults to MTE 120 by the
@@ -56,9 +56,40 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
     course appears as a card, node or elective. The prerequisite summary of an elective can still
     quote one, as in CS 459's "with one of CS 454, CS 456, ECE 358".
 
+## Open Data API vs. the Calendar
+
+The committed snapshot now comes from the Open Data API (terms 1261, 1265 and 1269). Of the 92
+courses the plans name, 69 parse to the same course logic from both sources. Most of the other 23
+differ only in how level, program or milestone text is grouped. The cases below differ in which
+courses count.
+
+17. **CS 383.** The Calendar says "Must have completed the following: CS 240, CS 240E", which means
+    both, even though each is an antirequisite of the other. The Open Data text says
+    "CS 240/CS 240E". The app uses the Open Data reading: either one.
+18. **AMATH 242 and CS 371.** Open Data: one of CS 116/136/138/146 **and** one of CS 114 (60%)/115/
+    135/145. Calendar: one of CS 116/136/138/146, **or** one of CS 115/135/145 together with 60% in
+    CS 114. A student on a CS path meets both, so their path doesn't change. Which one is correct?
+19. **CS 459's corequisite.** The Open Data text "Coreq: CS 454, CS 456 or ECE 358" is ambiguous,
+    and the parser reads it as CS 454 **and** (CS 456 or ECE 358). The Calendar says "one of" all
+    three. The app shows the text as parsed, and the raw text sits next to it in the side panel.
+20. **Typos in the Open Data text that the parser repairs:**
+    - "ECE2 52" → ECE 252 (ECE 423)
+    - "241CS/241E" → CS 241/241E (CS 449)
+    - codes with no space, such as "AE392" and "ENGL109" (MSE 422, COMMST 228)
+
+    The Calendar has the correct codes, so these repairs could be dropped once the API text is
+    fixed.
+21. **Programs listed as alternatives to courses**, e.g. SE 463's "…, SYDE 322, Computing Option,
+    Software Engineering Option" and BIOL 465's "… or BCS Bioinformatics Specialization". The app
+    reads each program as a restriction branch of the "one of", so a Bioinformatics student meets
+    BIOL 465 without CHEM 233/237. Is that the intended reading?
+22. **ACTSC 231** is the one plan course whose text still does not parse fully: "(STAT 220 with a
+    grade of at least 70% or a corequisite of STAT 230 or 240)". A "corequisite" option inside a
+    prerequisite has no clean tree form, so it is kept as raw text.
+
 ## Data source
 
-17. **Open Data API key.** No key was available during the build, so the committed snapshot comes
-    from the public Kuali Calendar API for the 2026–27 catalog. `npm run data:fetch` uses the Open
-    Data API instead whenever `UW_API_KEY` is set. The parser tests still use real Open Data API
-    strings (Fall 2025, term 1259).
+23. **Sources.** The snapshot uses the Open Data API key (`UW_API_KEY` in `.env`, gitignored and
+    never written to the snapshot). The Calendar snapshot (`data/snapshot/calendar-courses.json`)
+    is kept as a fallback: `npm run data:build -- --source=calendar` uses it, and `data:build`
+    switches to it on its own if the Open Data snapshot is missing.
