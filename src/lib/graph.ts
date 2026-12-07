@@ -595,6 +595,58 @@ export function levelFloor(catalog: Catalog, code: CourseCode | undefined): Term
 }
 
 /**
+ * Earliest term a course or slot may be dragged to, with the reason, or null when any term works.
+ * A course can't go before the prerequisites on the path, below its Calendar "Level at least" rule or, without one, a term before its
+ * year (a 400-level course no earlier than 3B). A slot can't go before the earliest term any of
+ * its options fits, counting the prerequisites on the path. Terms the plan itself uses are always
+ * allowed, so the plan as given is never refused.
+ */
+export function earliestTerm(
+  graph: PlanGraph,
+  catalog: Catalog,
+  id: string,
+  planTerm?: Term,
+): { term: Term; reason: string } | null {
+  const n = graph.nodes.get(id);
+  if (!n) return null;
+  const floorFor = (code: CourseCode): { t: number; reason: string } => {
+    const level = levelFloor(catalog, code);
+    if (level) return { t: termIndex(level), reason: `the Calendar allows it from level ${level} on` };
+    const year = Math.floor(splitCode(code).number / 100);
+    if (!Number.isFinite(year) || year < 2) return { t: 0, reason: '' };
+    return { t: Math.min(3, year - 1) * 2 - 1, reason: `it's a ${year}00-level course` };
+  };
+  let best: { t: number; reason: string } | null = null;
+  if (n.kind === 'course' && n.code) {
+    best = floorFor(n.code);
+    for (const e of graph.edges) {
+      if (e.to !== id || e.from === id) continue;
+      const p = graph.nodes.get(e.from)!;
+      const t = termIndex(p.term) + (e.kind === 'coreq' ? 0 : 1);
+      if (t > best.t) best = { t, reason: `it needs ${p.code ?? p.title} (${p.term}) ${e.kind === 'coreq' ? 'in the same term or earlier' : 'first'}` };
+    }
+  } else if (n.slot && n.slot.options.length) {
+    for (const code of n.slot.options) {
+      const c = catalog.courses[code];
+      if (!c) continue;
+      let cand = floorFor(code);
+      const { prereq } = splitReq(c.req);
+      for (const x of prereq ? coursesIn(prereq) : []) {
+        const p = graph.nodes.get(x);
+        if (p && p !== n && termIndex(p.term) + 1 > cand.t) {
+          cand = { t: termIndex(p.term) + 1, reason: `it needs ${x} (${p.term}) first` };
+        }
+      }
+      if (!best || cand.t < best.t) best = { ...cand, reason: `${code}: ${cand.reason}` };
+    }
+    if (best && best.t > 0) best.reason = `no option fits earlier (soonest is ${best.reason})`;
+  }
+  if (!best || best.t <= 0) return null;
+  const t = planTerm ? Math.min(best.t, termIndex(planTerm)) : best.t;
+  return t > 0 ? { term: TERMS[t], reason: best.reason } : null;
+}
+
+/**
  * Why a set of moves can't be made, in plain words; empty when it can. A move is refused when it
  * puts a course in or before the term of something it needs (a corequisite may share the term),
  * below the course's Calendar level, or past TERM_LIMIT in a term. Problems that were already in
@@ -635,10 +687,13 @@ export function checkMoves(
         : `${label(g1, e.to)} needs ${label(g1, e.from)} first, but ${label(g1, e.from)} would be in ${need.term} and ${label(g1, e.to)} in ${course.term}.`,
     );
   }
+  const gPlan = resolvePlan(plan, catalog, choices);
   for (const [id, t] of Object.entries(after)) {
     if (before[id] === t) continue;
-    const floor = levelFloor(catalog, g1.nodes.get(id)?.code);
-    if (floor && termIndex(t) < termIndex(floor)) problems.push(`The Calendar allows ${label(g1, id)} from level ${floor} on.`);
+    const floor = earliestTerm(g1, catalog, id, gPlan.nodes.get(id)?.term);
+    if (floor && termIndex(t) < termIndex(floor.term)) {
+      problems.push(`${label(g1, id)} can't go before ${floor.term}: ${floor.reason}.`);
+    }
   }
   const l0 = termLoad(g0);
   const l1 = termLoad(g1);

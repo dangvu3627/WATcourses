@@ -94,8 +94,8 @@ const CONTENT_W = colX(TERMS.length - 1) + NODE_W + BAND_PAD + PAD;
 const colAt = (x: number) =>
   Math.max(0, Math.min(TERMS.length - 1, Math.round((x - PAD) / COL_W)));
 
-/** The term column a dragged course is over; read by the column bands only. */
-const DragOver = createContext<number | null>(null);
+/** While dragging: the term column the course is over, and the first column it may go to. */
+const DragOver = createContext<{ over: number; first: number } | null>(null);
 
 interface CourseNodeData extends Record<string, unknown> {
   label: string;
@@ -173,11 +173,13 @@ interface BandData extends Record<string, unknown> {
 }
 
 const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
-  const over = useContext(DragOver) === data.index;
+  const drag = useContext(DragOver);
+  const over = drag?.over === data.index;
+  const blocked = !!drag && data.index < drag.first;
   const full = data.load >= TERM_LIMIT;
   return (
     <div
-      className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && full ? " full" : ""}`}
+      className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && (full || blocked) ? " full" : ""}${blocked ? " blocked" : ""}`}
       style={{ width: NODE_W + BAND_PAD * 2, height: data.height }}
     >
       <div className="band-head">
@@ -208,7 +210,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
   const [order, setOrder] = useState<Record<string, number>>(() =>
     baryOrder(graph),
   );
-  const [over, setOver] = useState<number | null>(null);
+  const [drag, setDrag] = useState<{ over: number; first: number } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -330,13 +332,18 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
   }, []);
 
   const onNodeDrag = useCallback(
-    (_e: unknown, node: Node) => setOver(colAt(node.position.x)),
-    [],
+    (_e: unknown, node: Node) => {
+      const e = model.earliest(node.id);
+      const first = e ? TERMS.indexOf(e.term) : 0;
+      const over = colAt(node.position.x);
+      setDrag((d) => (d && d.over === over && d.first === first ? d : { over, first }));
+    },
+    [model],
   );
 
   const onNodeDragStop = useCallback(
     (_e: unknown, node: Node) => {
-      setOver(null);
+      setDrag(null);
       const term = TERMS[colAt(node.position.x)];
       const cx = node.position.x + NODE_W / 2;
       const cy = node.position.y + NODE_H / 2;
@@ -367,7 +374,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
   );
 
   return (
-    <DragOver.Provider value={over}>
+    <DragOver.Provider value={drag}>
       <div ref={wrap} className="graph-fill">
         <ReactFlow
           key={model.plan.id}

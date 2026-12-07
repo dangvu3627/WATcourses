@@ -12,6 +12,7 @@ import {
   resolvePlan,
   statusOf,
   checkMoves,
+  earliestTerm,
   termLoad,
   TERM_LIMIT,
 } from '../src/lib/graph';
@@ -233,6 +234,22 @@ group('moving courses between terms', () => {
     expect(checkMoves(DH, catalog, {}, full, { ...full, 'MTE 120': '1B' }).join(' ')).toMatch(/1B already has 5 courses/);
     // Swap: MTE 120 into 1B, STAT 230 back to 2A.
     expect(checkMoves(DH, catalog, {}, full, { 'STAT 230': '2A', 'MTE 120': '1B' })).toEqual([]);
+  });
+
+  it('refuses moving an elective slot before any of its options could be taken', () => {
+    const ai = plan('bcs--artificial-intelligence');
+    const slot = 'slot:ai-4:0';
+    const p = checkMoves(ai, catalog, {}, {}, { [slot]: '1A' });
+    expect(p.join(' ')).toMatch(/AI electives can't go before 2B: no option fits earlier/);
+    const e = earliestTerm(resolvePlan(ai, catalog), catalog, slot)!;
+    expect(checkMoves(ai, catalog, {}, {}, { [slot]: e.term })).toEqual([]);
+    // A communication slot has first-year options, so 1A is fine.
+    expect(checkMoves(ai, catalog, {}, {}, { 'slot:comm-2:0': '1A' })).toEqual([]);
+  });
+
+  it('refuses moving a 300/400-level course more than a term before its year', () => {
+    const e = earliestTerm(resolvePlan(DH, catalog), catalog, 'CS 341');
+    expect(e && TERMS.indexOf(e.term)).toBeGreaterThanOrEqual(TERMS.indexOf('2B'));
   });
 
   it('does not count labs toward the limit (CS 136L in 1B)', () => {

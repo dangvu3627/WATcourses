@@ -420,6 +420,13 @@ body,
   border-color: rgba(29, 78, 216, 0.45);
   border-style: dashed;
 }
+.band.blocked,
+.band.current.blocked {
+  background: repeating-linear-gradient(-45deg, rgba(120, 113, 108, 0.06) 0 8px, transparent 8px 16px);
+}
+.band.blocked .band-head {
+  opacity: 0.45;
+}
 .band.over.full {
   background: rgba(194, 65, 12, 0.07);
   border-color: rgba(194, 65, 12, 0.5);

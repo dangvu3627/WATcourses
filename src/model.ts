@@ -6,6 +6,7 @@ import { TERMS } from './lib/types';
 import {
   ancestors,
   descendants,
+  earliestTerm,
   poolOptions,
   remainingBefore,
   resolvePlan,
@@ -78,6 +79,8 @@ export interface Model {
   graph: PlanGraph;
   byTerm: Record<Term, GraphNode[]>;
   status: (id: string) => Status;
+  /** Earliest term a course or slot may be moved to (null: any term). */
+  earliest: (id: string) => { term: Term; reason: string } | null;
   role: (id: string) => Role;
   selection: Selection | null;
   electives: ElectiveGroup[];
@@ -133,6 +136,8 @@ export function useModel(state: AppState): Model {
   const plan = plans[`${state.program}--${state.specialization}`] ?? plans['bcs--none'];
 
   const graph = useMemo(() => resolvePlan(plan, catalog, state.choices, { terms: state.moves }), [plan, state.choices, state.moves]);
+
+  const planGraph = useMemo(() => resolvePlan(plan, catalog, state.choices), [plan, state.choices]);
 
   const base = useMemo(() => {
     const byTerm = Object.fromEntries(TERMS.map((t) => [t, [] as GraphNode[]])) as Record<Term, GraphNode[]>;
@@ -291,6 +296,7 @@ export function useModel(state: AppState): Model {
     graph,
     byTerm: base.byTerm,
     status: (id) => statusMap.get(id) ?? 'later',
+    earliest: (id) => earliestTerm(graph, catalog, id, planGraph.nodes.get(id)?.term),
     role,
     selection,
     electives,
