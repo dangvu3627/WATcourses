@@ -5,7 +5,7 @@
 import type { Catalog, Course, CourseCode, Plan, PlanRequirement, ReqNode, Term } from './types';
 import { TERMS } from './types';
 import { choiceKey, compareByCatalogNumber, splitCode } from './codes';
-import { courseEligibility, studentFromPlan, type Student } from './eligibility';
+import { courseEligibility, studentFromPlan } from './eligibility';
 import { splitReq } from './reqTree';
 
 export type Choices = Record<string, CourseCode>;
@@ -78,8 +78,22 @@ export function defaultOrder(options: CourseCode[]): CourseCode[] {
   return [...options].sort(compareByCatalogNumber);
 }
 
-/** The courses a pool allows, expanded from its explicit list and its ranges. */
-export function poolOptions(req: Extract<PlanRequirement, { kind: 'pool' }>, catalog: Catalog): CourseCode[] {
+/** Courses a plan names as required (course requirements and every "one of" option). */
+export function planNamedCourses(plan: Plan): Set<CourseCode> {
+  const out = new Set<CourseCode>();
+  for (const r of plan.requirements) {
+    if (r.kind === 'course') out.add(r.course);
+    if (r.kind === 'oneOf') r.options.forEach((c) => out.add(c));
+  }
+  return out;
+}
+
+/**
+ * The courses a pool allows, expanded from its explicit list and its ranges. Pool requirements
+ * are "additional" courses, so courses the plan already requires (e.g. CS 341 in CS 340–398)
+ * are left out when `plan` is given.
+ */
+export function poolOptions(req: Extract<PlanRequirement, { kind: 'pool' }>, catalog: Catalog, plan?: Plan): CourseCode[] {
   const out = new Set<CourseCode>(req.courses ?? []);
   for (const range of req.ranges ?? []) {
     for (const code of Object.keys(catalog.courses)) {
@@ -87,6 +101,7 @@ export function poolOptions(req: Extract<PlanRequirement, { kind: 'pool' }>, cat
       if (subject === range.subject && number >= range.from && number <= range.to) out.add(code);
     }
   }
+  if (plan) for (const c of planNamedCourses(plan)) out.delete(c);
   return defaultOrder([...out]);
 }
 
@@ -171,7 +186,7 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
         restrictedNote: restricted ? e.reasons : undefined,
       });
     } else if (req.kind === 'pool') {
-      const options = poolOptions(req, catalog);
+      const options = poolOptions(req, catalog, plan);
       const { list } = filterOptions(options, `${req.group}: ${req.title}`);
       if (!req.slotTerms && !req.onPath) continue;
       for (let i = 0; i < req.count; i++) {
@@ -483,10 +498,9 @@ export function termViolations(graph: PlanGraph): { course: string; term: Term; 
   for (const e of graph.edges) {
     const to = graph.nodes.get(e.to)!;
     const from = graph.nodes.get(e.from)!;
-    const late = e.kind === 'prereq' ? termIndex(from.term) >= termIndex(to.term) : termIndex(from.term) > termIndex(to.term);
-    // Same-term prerequisites are allowed only by advisor consent; report them as violations of
-    // order when the dependent's term came from a source.
-    if (late && termIndex(from.term) > termIndex(to.term)) {
+    // A prerequisite (or corequisite) placed in a later term than the course that needs it.
+    // Same-term prerequisites are reported separately as warnings (they need advisor consent).
+    if (termIndex(from.term) > termIndex(to.term)) {
       out.push({ course: e.to, term: to.term, prereq: e.from, prereqTerm: from.term });
     }
   }
