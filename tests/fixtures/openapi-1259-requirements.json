@@ -1,0 +1,1330 @@
+{
+ "_source": "Real UW Open Data API v3 GET /v3/Courses/1259 (Fall 2025) responses, taken from the public dump at github.com/Pengfei-Kou/SYDE660A (data/course_data_filtered/<SUBJECT>/1259.json). Only code, termCode and requirementsDescription are kept.",
+ "courses": [
+  {
+   "code": "AMATH 231",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 237 or 247. Antireq: MATH 207, 212/ECE 206, MATH 217, 227"
+  },
+  {
+   "code": "AMATH 250",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 106, 114, 115, 136, 146, NE 112) and (One of MATH 118, 119, 128, 138, 148). Antireq: AMATH 251, 350, MATH 218, 228"
+  },
+  {
+   "code": "AMATH 331",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 237 or 247. Antireq: PMATH 333, PMATH 351"
+  },
+  {
+   "code": "AMATH 343",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 128 or 138 or 148"
+  },
+  {
+   "code": "AMATH 351",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of AMATH 250, 251, 350; MATH 237 or 247; Level at least 3A"
+  },
+  {
+   "code": "AMATH 453",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: AMATH 353; One of AMATH 250 or AMATH 251"
+  },
+  {
+   "code": "AMATH 456",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 237 or 247 and (One of AMATH 250 or 251, MATH 211/ECE 205, MATH 218, 228); Level at least 3B"
+  },
+  {
+   "code": "AMATH 463",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (AMATH 353 or PHYS 364) and AMATH 361."
+  },
+  {
+   "code": "AMATH 473",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: AMATH 231, PMATH 343) or AMATH 373 or PHYS 334"
+  },
+  {
+   "code": "AMATH 442",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: AMATH 342"
+  },
+  {
+   "code": "AMATH 342",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (AMATH 242/CS 371 or CS 370) and (One of AMATH 250, 251, 350\u00a0or MATH 218, 228)"
+  },
+  {
+   "code": "AMATH 391",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of AMATH 231, ECE 207, PHYS 364, SYDE 252) and (One of MATH 114, 115, 136, 146, SYDE 114)"
+  },
+  {
+   "code": "AMATH 350",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq:(One of MATH106, 136, 146), 237 or 247, STAT 230or240 &(one of AFM 272/ACTSC291,ACTSC371,372,ECON371,BUS393W);Lev at least 3A;Not open to GenMath stdts. Antireq:AMATH250,251,353,CIVE222, ENVE223,MATH211/ECE205,MATH218,228,ME203,PHYS364,SYDE211"
+  },
+  {
+   "code": "AMATH 271",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 128, 138, 148). Coreq: (One of AMATH 250, 251, MATH 228), (One of MATH 227, 237, 247). Antireq: PHYS 263"
+  },
+  {
+   "code": "AMATH 251",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 106, 114, 115, 136, 146, NE 112) and (One of MATH 118, 119, 128, 138, 148). Antireq: AMATH 250, 350, MATH 218, 228"
+  },
+  {
+   "code": "AMATH 390",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of MATH 118, 119, 128, 138, 148; Level at least 3A"
+  },
+  {
+   "code": "AMATH 477",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of AMATH 250, 251, 350, MATH 211/ECE 205, MATH 218, 228), STAT 230 or 240"
+  },
+  {
+   "code": "AMATH 449",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of STAT 230, STAT 240 or STAT 206 with a minimum grade of 60%. Coreq: One of AMATH 242, CS 335, CS 370 or CS 371"
+  },
+  {
+   "code": "AMATH 333",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of AMATH 231, MATH 227, PMATH 365; One of MATH 114, MATH 136, MATH 146"
+  },
+  {
+   "code": "AMATH 499",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4A Applied Mathematics (all specializations), Mathematical Physics (Faculty of Mathematics), Joint Applied Mathematics, or Applied Mathematics with Scientific Computing"
+  },
+  {
+   "code": "AMATH 345",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of AMATH 250, 251, MATH 228; One of PHYS 267, STAT 202, STAT 206, STAT 221, STAT 231, STAT 241; One of CS 114, 116, 136, 146"
+  },
+  {
+   "code": "CO 227",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of MATH 106, 114, 115, 136, 146. Antireq: CO 250, 255, 352"
+  },
+  {
+   "code": "CO 330",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 239 or 249"
+  },
+  {
+   "code": "CO 342",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 239 or 249"
+  },
+  {
+   "code": "CO 250",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of (MATH 106, MATH 114, MATH 115 with a grade of at least 70%) or MATH 136 or MATH 146; cumulative overall average of at least 60%. Antireq: CO 227, 255"
+  },
+  {
+   "code": "CO 351",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CO 250 or 255 or 352"
+  },
+  {
+   "code": "CO 255",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 235 or 245, 237 or 247. Antireq: CO 227, 250, 352"
+  },
+  {
+   "code": "CO 367",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of CO 250, 255, 352) and MATH 128 with a grade of at least 70% or MATH 138 or 148"
+  },
+  {
+   "code": "CO 370",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CO 250 or 255 or 352. Antireq: CO 327"
+  },
+  {
+   "code": "CO 442",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CO 342, MATH 235 or 245; Cumulative overall average of at least 80%"
+  },
+  {
+   "code": "CO 450",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CO 255 or 351; Cumulative overall average of at least 80%"
+  },
+  {
+   "code": "CO 456",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 229 or 239 or 249 and (one of CO 227, 250, 255, 352)"
+  },
+  {
+   "code": "CO 466",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (CO 367 and one of CO 250, 352) or CO 255; Cumulative overall average of at least 80%"
+  },
+  {
+   "code": "CO 487",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 116, 136, 138, 146; MATH 135 or 145; One of STAT 206, 220, 230, 240; Level at least 3A"
+  },
+  {
+   "code": "CO 485",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of PMATH 334, 336, 345, 346, 347, 348; Cumulative overall average of at least 80%"
+  },
+  {
+   "code": "CO 372",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of AFM 272/ACTSC 291, ACTSC 371, ACTSC 372, BUS 393W, ECON 371; CO 227 with a grade of at least 70% or One of CO 250, CO 255, CO 352. Antireq: CO 370 taken prior to winter 2004"
+  },
+  {
+   "code": "CO 431",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: PMATH 336 or PMATH 347; Cumulative overall average of at least 80%"
+  },
+  {
+   "code": "COMMST 225",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (For Mathematics students) one of EMLS 101R, 102R, EMLS/ENGL 129R, ENGL 109, COMMST 100, COMMST 223"
+  },
+  {
+   "code": "COMMST 324",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A"
+  },
+  {
+   "code": "COMMST 490",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A"
+  },
+  {
+   "code": "COMMST 300",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A"
+  },
+  {
+   "code": "COMMST 228",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: COMMST 101 or for Mathematics students one of EMLS 101R, EMLS 102R, EMLS/ENGL 129R, ENGL 109, COMMST 100, COMMST 223; Level at least 2A"
+  },
+  {
+   "code": "COMMST 226",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: COMMST 101; LEVGE 2A"
+  },
+  {
+   "code": "COMMST 402",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: COMMST 226; Level at least 3A"
+  },
+  {
+   "code": "COMMST 220",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "COMMST 204",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A Arts and Business students. Antireq: COMMST 111"
+  },
+  {
+   "code": "COMMST 191",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Architectural, Civil, Environmental, and Geological Engineering students. Antireq: GENE 199 taken fall 2017 or fall 2018"
+  },
+  {
+   "code": "COMMST 192",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Computer, Electrical, and Management Engineering students. Antireq: GENE 191"
+  },
+  {
+   "code": "COMMST 193",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: BSc students in the Faculty of Science. Antireq: SCCOM 100"
+  },
+  {
+   "code": "CS 100",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Not open to Mathematics,Biomedical,Chemical,Civil,Computer & Electrical,Environmental,Geological,Management,Mechanical,Mechatronics,Nanotechnology & Systems Design Eng students. Antireq: All second,third or fourth year CS courses or equivalents"
+  },
+  {
+   "code": "CS 234",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 116, 136, 138, 146 or (CS 114 with at least 60%; CS 115 or CS 135). Not open to Honours Computer Science, Data Science (BCS, BMath), BCFM, BSE students. Antireq: BME 122, CS 240/240E, ECE 250, MSE 240, MTE 140, SYDE 223"
+  },
+  {
+   "code": "CS 240",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (CS 245/245E or SE 212), (one of CS 241/241E, 246/246E, 247), (one of STAT 206, 230, 240); Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only. Antireq: BME 122, CS 234, CS 240E, ECE 250, MTE 140, SYDE 223"
+  },
+  {
+   "code": "CS 241",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 138 or (CS 246/246E and CS 136L) or (CS 136L and a grade of 85% or higher in one of CS 136 or 146); Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only. Antireq: CS 230, CS 241E, ECE 351"
+  },
+  {
+   "code": "CS 246",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (CS 146 and CS 136L) or (a grade of 60% or higher in CS 138) or (CS 136L and a grade of 60% or higher in CS 136); Honours Mathematics students only. Antireq: CS 246E, CS  247, MSE 342, SYDE 322"
+  },
+  {
+   "code": "CS 251",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 136, 138, 146; Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only. Antireq: BME 292/393, CS 251E, ECE 222, ME 262, MTE 262, SYDE 192"
+  },
+  {
+   "code": "CS 330",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 106, 116, 136, 138, 146, or (CS 114 with at least 60% and (one of CS 115, CS 135, CS 145); Level at least 2B; Not open to Computer Science students. Antireq: AFM 241, BUS 415W, 486W, CS 480/490, MSCI 441"
+  },
+  {
+   "code": "CS 338",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 230, 231, 234, 246/246E, 330; or (AFM 341 and (CS 116 or CS 136 or CS 146)); Antireq: CS 348, 448, MSCI 346; Not open to Honours Computer Science, Honours Data Science (BCS), BCFM, BSE"
+  },
+  {
+   "code": "CS 341",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 240 or 240E; One of CS 245, 245E, SE 212; MATH 239 or MATH 249; One of STAT 206, STAT 230, STAT 240; Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only. Antireq: CS 231, ECE 406"
+  },
+  {
+   "code": "CS 360",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 240/240E, 241/CS 241E and (MATH 239 or 249); Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only. Antireq: CS 365"
+  },
+  {
+   "code": "CS 370",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 118, 119, 128, 138, 148), (one of MATH 106, 114, 115, 136, 146), (one of CS 231, 234, 241/241E, 246/246E). Antireq: AMATH 242/CS 371, CHE 121, CIVE 121, CS 335, ECE 204, MTE 204"
+  },
+  {
+   "code": "CS 430",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 330; Level at least 3A; Antireq: CS 446/ECE 452, SE 464; Not open to Honours Computer Science, Honours Data Science (BCS), BCFM, BSE"
+  },
+  {
+   "code": "CS 445",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341 or CS 350; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only. Antireq: SE 463"
+  },
+  {
+   "code": "CS 348",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only. Coreq: CS 240/240E. Antireq: CS 338, ECE 356, 456, MSCI 346"
+  },
+  {
+   "code": "CS 454",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 350 or SE 350; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only."
+  },
+  {
+   "code": "CS 466",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 486",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341; Computer Science and BMath (Data Science) students only. Coreq: STAT 206 or 231 or 241. Antireq: SYDE 522"
+  },
+  {
+   "code": "CS 499R",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 489",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 456",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 350 or SE 350; Computer Science students only. Antireq: CS 436, ECE 358, ECE 416"
+  },
+  {
+   "code": "CS 245",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of CS 136, 138, 146), (MATH 135 or MATH 145); Honours Mathematics students only. Antireq: CS 245E, PMATH 330, ECE 208, SE 212"
+  },
+  {
+   "code": "CS 398",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 240/240E and (CS 246/246E or 247); Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 399",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 240/240E and (CS 246/246E or 247); Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 350",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 240/240E, 241/241E, 246/246E, (CS 251/251E or ECE 222); Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only. Antireq: ECE 254, 350, MTE 241, SE 350"
+  },
+  {
+   "code": "CS 343",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 350 or SE 350; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 349",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 241/CS 241E and (one of MATH 115, 136, 146); Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 135",
+   "termCode": "1259",
+   "requirementsDescription": "Antireq: AE 121, BME 121, CS 115, 137, 138, 145, CIVE 121, ECE 150, ME 101, MSE 121, PHYS 236, SYDE 121"
+  },
+  {
+   "code": "CS 136",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 145, at least 90% in CS 115, at least 70% in CS 116, at least 60% in CS 135. Coreq: CS 136L. Antireq: CS 137, 138, 146, PHYS 239"
+  },
+  {
+   "code": "CS 499T",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 115",
+   "termCode": "1259",
+   "requirementsDescription": "Antireq: BME 121, CS 135, 137, 138, 145, CHE 121, CIVE 121, ECE 150, GENE 121/MTE 121, ME 101, NE 111, MSE 121, PHYS 139, SYDE 121"
+  },
+  {
+   "code": "CS 116",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 115 or 135 or 145. Antireq: CS 114, 136, 137, 138, 146, PHYS 236, 239, MSE 240, NE 111"
+  },
+  {
+   "code": "CS 145",
+   "termCode": "1259",
+   "requirementsDescription": "Antireq: CS 115, 135, 137, 138"
+  },
+  {
+   "code": "CS 137",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Software Engineering students only"
+  },
+  {
+   "code": "CS 335",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq:(One of CS 116, 136, 138, 146)or(CS 114 with at least 60%; CS 115 or CS 135);One of MATH 106 with at least 70%, MATH 136 or 146;MATH 237 or 247;One of STAT 206, 231, 241;Not open to Computer Science students.Antireq:AMATH 242/CS 371,CS 370,MTE 204"
+  },
+  {
+   "code": "CS 449",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 240/240E, 241CS/241E; Level at least 3B; Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only. Antireq: SYDE 348/548"
+  },
+  {
+   "code": "CS 485",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341 and (STAT 206 or 230 or 240); Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 105",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Not open to Mathematics students. Antireq: BME 121, CS 115, 135, 137, 145, CHE 121, CIVE 121, ECE 150, MTE 121/GENE 121, NE 111, MSE 121, PHYS 236, SYDE 121"
+  },
+  {
+   "code": "CS 451",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341, 348 and (CS 350 or SE 350); Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 241E",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (CS 136L and a grade of 85% or higher in one of CS 136 or CS 146), or a grade of 85% or higher in CS 138; Honours Computer Science, Honours Data Science (BCS, BMath), BCFM, BSE students only. Antireq: CS 230, ECE 351"
+  },
+  {
+   "code": "CS 245E",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: A grade of 85% or higher in one of CS 136 or 146; Honours Mathematics students only. Antireq: CS 245, ECE 208, PMATH 330, and SE 212"
+  },
+  {
+   "code": "CS 246E",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 136L, a grade of 85% in either CS 136 or CS 146; Honours Mathematics students only. Antireq: CS 246, SYDE 322"
+  },
+  {
+   "code": "CS 480",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341 and (STAT 206 or 231 or 241); Computer Science and BMath (Data Science) students only. Antireq: MSE/MSCI 446"
+  },
+  {
+   "code": "CS 493",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 341, 350; Honours Computer Science, Honours Data Science (BCS), BCFM students only. Antireq: Not open to Software Engineering"
+  },
+  {
+   "code": "CS 431",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (CS 231 or 234 or 341) and (CS 251/251E or 330); Antireq: CS 451; Not open to Honours Computer Science, Honours Data Science (BCS), BCFM, BSE"
+  },
+  {
+   "code": "CS 479",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of STAT 230, STAT 240 or STAT 206 with a minimum grade of 60%. Coreq: One of AMATH 242, CS 335, CS 370 or CS 371"
+  },
+  {
+   "code": "CS 114",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Not open to Faculty of Math students. Antireq: CS 116, 135, 136, 137, 138, 145, 146, BME 121, CHE 120, CIVE 121, ECE 150, GENE 121/MTE 121, ME 101, MSE 121, NE 111, PHYS 236, SYDE 121"
+  },
+  {
+   "code": "CS 346",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: CS 246/246E or CS 247. Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only"
+  },
+  {
+   "code": "CS 136L",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of CS 145, at least 90% in CS 115, at least 70% in CS 116, at least 60% in CS 135. Coreq: CS 136 or CS 146"
+  },
+  {
+   "code": "CS 459",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 135 or MATH 145; CS 350 or SE 350. Honours Computer Science, Honours Data Science (BCS), BCFM, BSE students only. Coreq: CS 454 or CS 456. Antireq: CS 489, Topic 24"
+  },
+  {
+   "code": "ECE 451",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of BME 122, ECE 250, MSE 240, MTE 140, SYDE 223. Level at least 3A BASc/BSE. Antireq: SE 463"
+  },
+  {
+   "code": "ECE 150",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 1A Computer Engineering or Electrical Engineering. Antireq: CIVE 121, MTE 121/GENE 121, NE 113, SYDE 121"
+  },
+  {
+   "code": "ECE 204",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A Computer Engineering or Electrical Engineering. Antireq: AMATH 342, CS 370, 371, ECE 204A, 204B, MTE 204"
+  },
+  {
+   "code": "ECE 222",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of BME 393, ECE 124, MTE 262, SYDE 192), (One of BME 121, CS 115, 135, 137, 145, ECE 150, MTE 121/GENE 121, MSE 121, SYDE 121); Level at least 2A BASc/BSE or Computer Science/Digital Hardware Specialization"
+  },
+  {
+   "code": "ECE 250",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A Computer Engineering or Electrical Engineering. Antireq: CS 234, 240/240E, 341, SE 240"
+  },
+  {
+   "code": "ECE 313",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (Level at least 3B Computer Engineering or Electrical Engineering) or (MATH 213, STAT 206; Level at least 3B Software Engineering). Antireq: ECE 413"
+  },
+  {
+   "code": "ECE 205",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 2A Electrical Engineering or Computer Engineering"
+  },
+  {
+   "code": "ECE 206",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 2B Electrical Engineering or Computer Engineering"
+  },
+  {
+   "code": "ECE 201",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 202",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2B Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 302",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 401",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4A Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 499",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4A Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 493",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4A Computer Engineering or Electrical Engineering or Mechatronics Engineering or Nanotechnology Engineering or Software Engineering"
+  },
+  {
+   "code": "ECE 105",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 1A Computer Engineering or Electrical Engineering or Software Engineering"
+  },
+  {
+   "code": "ECE 207",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (ECE 140, 240; Level at least 2B Computer Engineering or Electrical Engineering) or (ECE 140, MATH 213; Level at least 3A Software Engineering)"
+  },
+  {
+   "code": "ECE 224",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of BME 393, ECE 124, MTE 262, SYDE 192); ECE 222; Level at least 2B BASc/BSE or Computer Science/Digital Hardware Specialization. Antireq: MTE 325"
+  },
+  {
+   "code": "ECE 240",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 106, 140, MATH 119; Level at least 2A Computer Engineering or Electrical Engineering or Software Engineering. Coreq: (ECE 205 or MATH 211 or MATH 213)"
+  },
+  {
+   "code": "ECE 331",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 109; Level at least 3B Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 351",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of BME 122, ECE 250, MSE 240, MTE 140, SYDE 223); One of CS 245/245E, ECE 208 or SE 212"
+  },
+  {
+   "code": "ECE 356",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of BME 122, ECE 250, MSE 240, MTE 140, SYDE 223. One of CS 245/245E, ECE 208, SE 212. Antireq: CS 348"
+  },
+  {
+   "code": "ECE 358",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of BME 213, ECE 203, MTE 201, NE 215, STAT 206, SYDE 212"
+  },
+  {
+   "code": "ECE 498A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4A Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 498B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 498A; Level at least 4B Computer Engineering or Electrical Engineering."
+  },
+  {
+   "code": "ECE 457B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of BME 122, ECE 250, MSE 240, MTE 140, SYDE 223; Level at least 4A BASc/BSE. Antireq: CS 486, SYDE 552"
+  },
+  {
+   "code": "ECE 190",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 1A Computer Engineering or Electrical Engineering. Antireq: ECE 100A"
+  },
+  {
+   "code": "ECE 298",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2B Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 320",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 222, ECE 327; Level at least 3B BASc/BSE or Computer Science/Digital Hardware Specialization. Antireq: ECE 429"
+  },
+  {
+   "code": "ECE 360",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B Engineering. Antireq: ECE 361, 362"
+  },
+  {
+   "code": "ECE 373",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 375 and (ECE 206 or MATH 212); Level at least 3B Computer Engineering or Electrical Engineering. Antireq: ECE 473"
+  },
+  {
+   "code": "ECE 208",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 108; Level at least 2B Computer Engineering or Electrical Engineering. Antireq: CS 245/245E, SE 212"
+  },
+  {
+   "code": "ECE 252",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of BME 122, ECE 250, MSE 240, MTE 140, SYDE 223); Level at least 2B BASc/BSE. Antireq: CS 343, 350, SE 350"
+  },
+  {
+   "code": "ECE 260",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 106; Level at least 2B Computer Engineering or Electrical Engineering. Antireq: ECE 261, 361, ME 269, MTE 320"
+  },
+  {
+   "code": "ECE 203",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 108, (ECE 205 or MATH 211), MATH 119; Level at least 2B Computer or Electrical Engineering. Antireq: ECE 306, 316"
+  },
+  {
+   "code": "ECE 307",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 203; Level at least 3B Computer or Electrical Engineering. Antireq: STAT 330, 331, 332"
+  },
+  {
+   "code": "ECE 109",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A Computer or Electrical or Software Engineering. Antireq: CHEM 120"
+  },
+  {
+   "code": "ECE 198",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level 1A Computer Engineering or Electrical Engineering"
+  },
+  {
+   "code": "ECE 231",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ECE 106, 109; Level at least 2B Computer Engineering or Electrical Engineering. Antireq: NE 242"
+  },
+  {
+   "code": "ECE 405A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of AMATH 373, CHEM 356, ECE 305, NE 332, PHYS 233, or PHYS 234) and Quantum Engineering Option or Quantum Engineering Specialization students. Antireq: PHYS 468"
+  },
+  {
+   "code": "ENGL 129R",
+   "termCode": "1259",
+   "requirementsDescription": "Antireq: Not open to fluent writers of English"
+  },
+  {
+   "code": "ENGL 200A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 210F",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 1B"
+  },
+  {
+   "code": "ENGL 251",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A. Antireq: ENGL 251A, ENGL 251B"
+  },
+  {
+   "code": "ENGL 292",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 305A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 309A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A. Antireq: ENGL 309B"
+  },
+  {
+   "code": "ENGL 309C",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 310B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 318",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 335",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A"
+  },
+  {
+   "code": "ENGL 344",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 345",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 350A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 363",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A. Antireq: DRAMA 387"
+  },
+  {
+   "code": "ENGL 392A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2B"
+  },
+  {
+   "code": "ENGL 392B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2B"
+  },
+  {
+   "code": "ENGL 495B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ENGL 495A"
+  },
+  {
+   "code": "ENGL 210H",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 119",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Honours Mathematics students"
+  },
+  {
+   "code": "ENGL 203",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Honours English students. Antireq: GBDA 101"
+  },
+  {
+   "code": "ENGL 204",
+   "termCode": "1259",
+   "requirementsDescription": "Antireq: GBDA 201, 202"
+  },
+  {
+   "code": "ENGL 371",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 406",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A"
+  },
+  {
+   "code": "ENGL 325",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 486",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A English majors"
+  },
+  {
+   "code": "ENGL 492",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A English majors"
+  },
+  {
+   "code": "ENGL 493",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A English majors"
+  },
+  {
+   "code": "ENGL 210J",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 378",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: At least 70% in one of EMLS 101R, 102R, EMLS/ENGL 129R, ENGL 109, COMMST 100, 223; one of STAT 331, 371, ACTSC 331; Actuarial Science or Statistics major students"
+  },
+  {
+   "code": "ENGL 432",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 191",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Architectural, Civil, Environmental, and Geological Engineering students. Antireq: GENE 199 taken fall 2017 or fall 2018"
+  },
+  {
+   "code": "ENGL 192",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Computer, Electrical, and Management Engineering students. Antireq: GENE 191"
+  },
+  {
+   "code": "ENGL 193",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: BSc students in the Faculty of Science. Antireq: SCCOM 100"
+  },
+  {
+   "code": "ENGL 200C",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "ENGL 225",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A or students pursuing the Diploma in Black Studies or the Diploma in Fundamentals of Anti-Racist Communication"
+  },
+  {
+   "code": "ENGL 340",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A"
+  },
+  {
+   "code": "GENE 315",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Engineering students only"
+  },
+  {
+   "code": "GENE 415",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4B BASc/BSE students"
+  },
+  {
+   "code": "GENE 501",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Visiting exchange students only"
+  },
+  {
+   "code": "GENE 502",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Visiting exchange students only"
+  },
+  {
+   "code": "GENE 503",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Visiting exchange students only"
+  },
+  {
+   "code": "GENE 119",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level 1A BASc/BSE students"
+  },
+  {
+   "code": "GENE 403",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 4A BASc or BSE"
+  },
+  {
+   "code": "GENE 404",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: GENE 403; Level at least 4A BASc or BSE"
+  },
+  {
+   "code": "MATH 103",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Open only to students in the following faculties: ARTS, AHS or ENV. Not open to Acc'ting & Fin Mgt students. Antireq: MATH 106, 114, 115, 136, 146, NE 112"
+  },
+  {
+   "code": "MATH 104",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Open only to students in the following Faculties: ARTS, AHS, ENV, SCI. Antireq: MATH 127, 137, 147"
+  },
+  {
+   "code": "MATH 115",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors or 4U Mathematics of Data Management; Engineering students only. Antireq: MATH 106, 114, 136, 146, NE 112"
+  },
+  {
+   "code": "MATH 116",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors; Open to students in Engineering excluding Electrical and Computer Eng, Nanotechnology Eng, Software Eng and Systems Design Eng. Antireq: MATH 117, 124, 127, 137, 147"
+  },
+  {
+   "code": "MATH 117",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors; Open only to students in Electrical and Computer Engineering or Software Engineering or Nanotechnology Engineering. Antireq: MATH 116, 124, 127, 137, 147"
+  },
+  {
+   "code": "MATH 106",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 103 or 4U Calculus and Vectors; Not open to Computer Science students. Antireq: MATH 114, 115, 136, 146, NE 112"
+  },
+  {
+   "code": "MATH 225",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 106 or 136 or 146. Antireq: MATH 235, 245"
+  },
+  {
+   "code": "MATH 127",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 104 or 4U Calculus and Vectors. Antireq: MATH 109, 116, 117, 124, 137, 147"
+  },
+  {
+   "code": "MATH 128",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of MATH 116, 117, 127, 137, 147. Antireq: MATH 118, 119, 138, 148"
+  },
+  {
+   "code": "MATH 135",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors or 4U Mathematics of Data Management; Honours Mathematical Physics (BSc) or Honours Mathematics or Mathematics/BASE or Software Engineering students only. Antireq: MATH 145"
+  },
+  {
+   "code": "MATH 136",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 135 with a grade of at least 60% or MATH 145. Honours Mathematics or Mathematics/BASE students or Mathematical Physics (BSC) students. Antireq: MATH 106, 114, 115, 146, NE 112"
+  },
+  {
+   "code": "MATH 137",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors. Antireq: MATH 116, 117, 127, 147"
+  },
+  {
+   "code": "MATH 138",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (MATH 116 or 117 or 127 with a grade of at least 70%) or MATH 137 with a grade of at least 60% or MATH 147. Antireq: MATH 118, 119, 128, 148"
+  },
+  {
+   "code": "MATH 145",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors or 4U Mathematics of Data Management; Honours Mathematics students only. Antireq: MATH 135"
+  },
+  {
+   "code": "MATH 147",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq:  4U Calculus and Vectors; Honours Mathematics students only.  Antireq: MATH 116, 117, 124, 127, 137"
+  },
+  {
+   "code": "MATH 211",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 119; Not open to Mathematics students. Antireq: AMATH 350, MATH 218, 228"
+  },
+  {
+   "code": "MATH 212",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 211/ECE 205; Not open to Mathematics students. Antireq: AMATH 231, MATH 207, 217, 227, 237, 247"
+  },
+  {
+   "code": "MATH 217",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 118; Not open to Mathematics students. Antireq: AMATH 231, CIVE 221, ENVE 221, MATH 207, 212/ECE 206, 227, 237, 247, MATH 212N/NE 217, ME 201"
+  },
+  {
+   "code": "MATH 218",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of MATH 118, 119, 128, 138, 148, SYDE 112; Engineering or Earth Science students only.  Antireq: AMATH 250, 251, 350, 351, CIVE 222,  ENVE 223, MATH 211/ECE 205, 228, MATH 212N/NE 217, ME 203, SYDE 211"
+  },
+  {
+   "code": "MATH 227",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 128 or 138; Only open to Science students in honours plans. Antireq: AMATH 231, MATH 207, 212/ECE 206, 217, 237, 247, MATH 212N/NE 217"
+  },
+  {
+   "code": "MATH 228",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 128 or 138; Not open to Mathematics students.  Antireq: AMATH 250, 251, 350"
+  },
+  {
+   "code": "MATH 235",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (MATH 106 or 114 or 115 with a grade of at least 70%) or (MATH 136 with a grade of at least 60%) or MATH 146; Honours Mathematics or Mathematical Physics students. Coreq: MATH 128 or 138 or 148. Antireq: MATH 225, 245"
+  },
+  {
+   "code": "MATH 237",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 106, 114, 115, 136, 146) and (MATH 128 with at least 70% or MATH 138 with at least 60% or MATH 148); Honours Math or Math/Physics students. Antireq: MATH 207, 212/ECE 206, MATH 212N, 217, 227, 247"
+  },
+  {
+   "code": "MATH 239",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ((MATH 106 with a grade of at least 70% or MATH 136 or 146) and (MATH 135 with a grade of at least 60% or MATH 145)) or level at least 2A Software Engineering; Honours Mathematics students only. Antireq: CO 220, MATH 229, 249"
+  },
+  {
+   "code": "MATH 245",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 146; Honours Mathematics students only. Antireq: MATH 225, 235"
+  },
+  {
+   "code": "MATH 247",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 146, 148; Honours Mathematics students only. Antireq: MATH 237"
+  },
+  {
+   "code": "MATH 249",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (MATH 135 with minimum grade of 80% or MATH 145) and (MATH 136 or 146); Honours Mathematics students only. Antireq: CO 220, MATH 229, 239"
+  },
+  {
+   "code": "MATH 114",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Calculus and Vectors; Science or Geomatics students only. Antireq: MATH 106, 115, 136, 146, NE 112"
+  },
+  {
+   "code": "MATH 124",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4U Advanced Functions; Kinesiology students only. Antireq: MATH 109, 116, 117, 127, 137, 147"
+  },
+  {
+   "code": "MATH 229",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of MATH 106, MATH 114, MATH 115, MATH 136 or MATH 146. Antireq: CO 220, MATH 239, MATH 249"
+  },
+  {
+   "code": "MATH 207",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 128 or 138 or 148. Antireq: AMATH 231, MATH 212, 212N/NE 217, MATH 217, 227, 237, 247"
+  },
+  {
+   "code": "MTE 121",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 1A Mechatronics Engineering. Antireq: CHE 121, CIVE 121, ECE 150, GENE 121, ME 101, MSE 121, SYDE 121"
+  },
+  {
+   "code": "MTE 241",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 121/GENE 121 and MTE 140; Level at least 2B Mechatronics Engineering students. Antireq: ECE 254"
+  },
+  {
+   "code": "MTE 202",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 118; Level at least 2A Mechatronics Engineering. Antireq: ME 203"
+  },
+  {
+   "code": "MTE 203",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 118; Level at least 2B Mechatronics Engineering. Antireq: ME 201"
+  },
+  {
+   "code": "MTE 204",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 202; Level at least 2B Mechatronics Engineering."
+  },
+  {
+   "code": "MTE 100",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 1A Mechatronics Engineering"
+  },
+  {
+   "code": "MTE 201",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 118; Level at least 2A Mechatronics Engineering. Antireq: CIVE 224, ECON 221, KIN 222, MSCI 252, ME 202, PSCI 314, PSYCH 291, PSYCH 292, REC 371, SOC/LS 280, STAT 202, 206, 211, 220, 221, 231, 241, SYDE 212"
+  },
+  {
+   "code": "MTE 219",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 111, 119; Level at least 2A Mechatronics Engineering. Antireq: CIVE 204, ME 219, SYDE 286"
+  },
+  {
+   "code": "MTE 322",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 220, 262, 320, 321; Level at least 3B Mechatronics Engineering"
+  },
+  {
+   "code": "MTE 360",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 320, SYDE 252, 351; Level at least 3B Mechatronics Engineering. Antireq: ECE 380, ME 360, SYDE 352"
+  },
+  {
+   "code": "MTE 220",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 120, 201; Level at least 2B Mechatronics Engineering. Coreq: SYDE 252. Antireq: SYDE 292"
+  },
+  {
+   "code": "MTE 200A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 2A Mechatronics Engineering"
+  },
+  {
+   "code": "MTE 200B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 2B Mechatronics Engineering"
+  },
+  {
+   "code": "MTE 300B",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 3B Mechatronics Engineering"
+  },
+  {
+   "code": "MTE 400A",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: 4A Mechatronics Engineering"
+  },
+  {
+   "code": "MTE 545",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B Biomedical, Computer, Electrical, Mechanical, Mechatronics, or Systems Design Engineering"
+  },
+  {
+   "code": "MTE 262",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: GENE 123 or MTE 120; Level at least 2B Mechanical or  2A Mechatronics Engineering. Antireq: ECE 222, ME 262"
+  },
+  {
+   "code": "MTE 380",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B Mechatronics Engineering. Antireq: ME 380"
+  },
+  {
+   "code": "MTE 481",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 380; Level at least 4A Mechatronics Engineering students only. Antireq: ME 481"
+  },
+  {
+   "code": "MTE 420",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 320. Antireq: ECE 463"
+  },
+  {
+   "code": "MTE 544",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3B Biomedical, Computer, Electrical, Mechanical, Mechatronics, or Systems Design Engineering"
+  },
+  {
+   "code": "MTE 421",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MTE 220; Level at least 4A Mechatronics Engineering or Mechanical Engineering"
+  },
+  {
+   "code": "MTE 182",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2A Mechatronics Engineering. Antireq: BME 182, SYDE 182"
+  },
+  {
+   "code": "MTE 252",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 2B Mechatronics Engineering or 2B Mechanical Engineering. Antireq: BME 252, SYDE 252"
+  },
+  {
+   "code": "MTE 484",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (ECE 380; Level at least 4A Computer Engineering or Electrical Engineering) or (MTE 360; Level at least 4A Mechatronics Engineering) or (ME360; Mechanical Eng/Mechtr. Option) or (SYDE 352; Systems Design/Mechtr. Option). Antireq: ECE 481, ECE 484"
+  },
+  {
+   "code": "MTE 352",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Level at least 3A Mechanical Engineering. Coreq: MTE 309. Antireq: ME 351"
+  },
+  {
+   "code": "STAT 316",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of ECON 221, ENVS 278, HLTH 204, SDS 250R, KIN 232, PSCI 214/314, PSYCH 292, REC 371, SOC/LS 280, any STAT course; Not open to Honours Mathematics students. Antireq: STAT 331, 371"
+  },
+  {
+   "code": "STAT 202",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: Science or Knowledge Integration students only. Antireq: STAT 220, 230"
+  },
+  {
+   "code": "STAT 220",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: One of MATH 118, 119, 128, 138, 148. Antireq: STAT 202, 230, 240"
+  },
+  {
+   "code": "STAT 221",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 128, 138, 148) & (One of STAT 220, 230, 240). Antireq: STAT 231, STAT 241."
+  },
+  {
+   "code": "STAT 230",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ((One of MATH 116, 117, 137, 147) with a minimum grade of 80%) or (MATH 128 with a minimum grade of 60%) or (one of MATH 118, 119, 138, 148); Honours Math or Math/Phys students only. Antireq: STAT 220, 240"
+  },
+  {
+   "code": "STAT 231",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (One of MATH 118, 119, 128, 138, 148) and (STAT 220 with a grade of at least 70% or STAT 230 or 240); Honours Math or Math/Phys students. Antireq: STAT 221, 241"
+  },
+  {
+   "code": "STAT 240",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: ((MATH 137 or 147) with a grade of at least 80%) or (MATH 138 or 148); Honours Mathematics students only. Antireq: STAT 220, 230"
+  },
+  {
+   "code": "STAT 322",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 221 or 231 or 241. Antireq: STAT 332, 372"
+  },
+  {
+   "code": "STAT 330",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 237 or 247, (STAT 230 with a grade of at least 60% or STAT 240), STAT 231 or 241. Antireq: STAT 334"
+  },
+  {
+   "code": "STAT 331",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 235 or 245, (STAT 231 with a grade of at least 60%) or\u00a0STAT 241 or (SYDE 212 with a grade of at least 70%). Antireq: ECON 421, STAT 321, 371, 373,AFM 323/STAT 374, SYDE 334"
+  },
+  {
+   "code": "STAT 332",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (STAT 231 with a grade of at least 60%) or STAT 241 or (SYDE 212 with a grade of at least 70%). Antireq: BIOL 361, STAT 322, 372"
+  },
+  {
+   "code": "STAT 333",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 230 with a grade of at least 60% or STAT 240; MATH 237 or 247. Antireq: STAT 334"
+  },
+  {
+   "code": "STAT 430",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (STAT 331 or 371) and (STAT 332 or 372). Antireq: (for Arts and Environmental Studies students) BIOL 461, PSYCH 391"
+  },
+  {
+   "code": "STAT 431",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 330, (331 or 371)"
+  },
+  {
+   "code": "STAT 433",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 333"
+  },
+  {
+   "code": "STAT 441",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 341; STAT 331 or 371"
+  },
+  {
+   "code": "STAT 443",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 331 or 371 or SYDE 334. Antireq: STAT 321, 373"
+  },
+  {
+   "code": "STAT 206",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 115, 119; Software Eng students only."
+  },
+  {
+   "code": "STAT 341",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 237 or 247, (STAT 230 with a grade of at least 60% or STAT 240), STAT 231 or 241"
+  },
+  {
+   "code": "STAT 442",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 341"
+  },
+  {
+   "code": "STAT 371",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (MATH 235 or 245) and (STAT 231 with a grade of at least 60% or STAT 241); Bus/Math dbl degree, Math/Bus, Math/FARM, Math/ITM, or Math Optimization - Business Spec students only. Antireq: STAT 321, 331,374, 373"
+  },
+  {
+   "code": "STAT 372",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: STAT 231 with a grade of at least 60% or STAT 241; Business/Math Double Degree, Math/Business, Math/FARM, Math/ITM or Mathematical Optimization - Business Specialization students only. Antireq: STAT 322, 332"
+  },
+  {
+   "code": "STAT 373",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 136, STAT 231 with a grade of 60% or STAT 241; Computing & Financial Management or Math/CPA students only. Antireq: STAT 321, 331, 371, 443, AFM 323/STAT 374"
+  },
+  {
+   "code": "STAT 334",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 237 or 247, (STAT 230 with a grade of at least 60% or STAT 240); STAT 231 or 241; Business/Math double degree, Mathematics/CPA or Math/Business students only. Antireq: STAT 330, 333"
+  },
+  {
+   "code": "STAT 337",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: (STAT 221 with a grade of at least 60%) or STAT 231 or 241. Antireq: HLTH 333, STAT 232"
+  },
+  {
+   "code": "STAT 374",
+   "termCode": "1259",
+   "requirementsDescription": "Prereq: MATH 136, STAT 231 with a grade of 60% or STAT 241; Computing & Financial Management or Math/CPA students only. Antireq: STAT 321, 331, 371, 443, AFM 323/STAT 374"
+  }
+ ]
+}
