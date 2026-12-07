@@ -1,0 +1,166 @@
+import { describe as group, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Catalog, Plan } from '../src/lib/types';
+import { compareByCatalogNumber, choiceKey } from '../src/lib/codes';
+import { groupMatches, courseEligibility, type Student } from '../src/lib/eligibility';
+import {
+  ancestors,
+  defaultOrder,
+  descendants,
+  remainingBefore,
+  resolvePlan,
+  statusOf,
+} from '../src/lib/graph';
+
+const root = join(import.meta.dirname, '..');
+const catalog: Catalog = JSON.parse(readFileSync(join(root, 'data', 'build', 'catalog.json'), 'utf8'));
+const plan = (id: string): Plan => JSON.parse(readFileSync(join(root, 'data', 'plans', `${id}.json`), 'utf8'));
+const DH = plan('bcs--digital-hardware');
+const NONE = plan('bcs--none');
+const codes = (g: ReturnType<typeof resolvePlan>) => [...g.nodes.values()].filter((n) => n.code).map((n) => n.code!);
+
+const bcs: Student = { program: 'bcs', specializationTitle: 'None', memberships: ['H-Computer Science (BCS)'] };
+const bcsDh: Student = {
+  program: 'bcs',
+  specializationTitle: 'Digital Hardware',
+  memberships: ['H-Computer Science (BCS)', 'CS-Digital Hardware Specialization'],
+};
+
+group('eligibility filter', () => {
+  it('reads program and faculty descriptions', () => {
+    expect(groupMatches('H-Computer Science (BCS)', bcs)).toBe(true);
+    expect(groupMatches('Honours Computer Science', bcs)).toBe(true);
+    expect(groupMatches('Honours Mathematics', bcs)).toBe(true);
+    expect(groupMatches('a Faculty of Mathematics program', bcs)).toBe(true);
+    expect(groupMatches('Honours Data Science (BCS)', bcs)).toBe(false);
+    expect(groupMatches('H-Software Engineering', bcs)).toBe(false);
+    expect(groupMatches('Mathematics/BASE', bcs)).toBe(false);
+    expect(groupMatches('a BASc program', bcs)).toBe(false);
+    expect(groupMatches('CS-Digital Hardware Specialization', bcs)).toBe(false);
+    expect(groupMatches('CS-Digital Hardware Specialization', bcsDh)).toBe(true);
+    expect(groupMatches('Computer Science/Digital Hardware Specialization', bcsDh)).toBe(true);
+  });
+
+  it('hides courses closed to CS students and opens ECE 222 only to Digital Hardware', () => {
+    expect(courseEligibility(catalog.courses['MATH 106'], bcs).eligible).toBe(false);
+    expect(courseEligibility(catalog.courses['CS 350'], bcs).eligible).toBe(true);
+    expect(courseEligibility(catalog.courses['ECE 222'], bcs).eligible).toBe(false);
+    expect(courseEligibility(catalog.courses['ECE 222'], bcsDh).eligible).toBe(true);
+  });
+
+  it('never shows a course restricted to another faculty unless the plan requires it', () => {
+    for (const p of [DH, NONE, plan('bmath--software-engineering'), plan('bcs--artificial-intelligence')]) {
+      const g = resolvePlan(p, catalog);
+      const student = { program: p.program, specializationTitle: p.specializationTitle, memberships: p.memberships };
+      for (const n of g.nodes.values()) {
+        if (!n.code) continue;
+        const e = courseEligibility(catalog.courses[n.code], student);
+        if (!e.eligible) expect(n.restrictedNote, `${p.id}: ${n.code}`).toBeDefined();
+      }
+      for (const n of g.nodes.values()) {
+        for (const o of n.slot?.options ?? []) expect(courseEligibility(catalog.courses[o], student).eligible).toBe(true);
+      }
+    }
+  });
+});
+
+group('"one of" default rule', () => {
+  it('orders by lowest catalog number, then subject', () => {
+    expect(defaultOrder(['CS 146', 'CS 136'])).toEqual(['CS 136', 'CS 146']);
+    expect(defaultOrder(['MATH 147', 'MATH 137'])).toEqual(['MATH 137', 'MATH 147']);
+    expect(defaultOrder(['MTE 120', 'GENE 120'])).toEqual(['GENE 120', 'MTE 120']);
+    expect(compareByCatalogNumber('CS 240', 'CS 240E')).toBeLessThan(0);
+  });
+
+  it('defaults to CS 136 and switches to CS 146 everywhere when picked', () => {
+    const before = resolvePlan(DH, catalog);
+    expect(codes(before)).toContain('CS 136');
+    expect(codes(before)).not.toContain('CS 146');
+    const node = before.nodes.get('CS 136')!;
+    expect(node.choice?.options).toEqual(['CS 136', 'CS 146']);
+
+    const after = resolvePlan(DH, catalog, { [choiceKey(['CS 136', 'CS 146'])]: 'CS 146' });
+    expect(codes(after)).toContain('CS 146');
+    expect(codes(after)).not.toContain('CS 136');
+    // The dropdown stays so the student can switch back.
+    expect(after.nodes.get('CS 146')!.choice?.chosen).toBe('CS 146');
+    expect(after.nodes.get('CS 146')!.choice?.options).toEqual(['CS 136', 'CS 146']);
+    // Edges and traces follow the pick: CS 246 now builds on CS 146, not CS 136.
+    expect(after.edges.some((e) => e.from === 'CS 146' && e.to === 'CS 246')).toBe(true);
+    expect(after.edges.some((e) => e.from === 'CS 136')).toBe(false);
+    expect(ancestors(after, 'CS 350').has('CS 146')).toBe(true);
+    expect(ancestors(after, 'CS 350').has('CS 136')).toBe(false);
+  });
+
+  it('uses a plan\'s cited default where the Calendar names one (CS 135, MATH 137)', () => {
+    const g = resolvePlan(NONE, catalog);
+    expect(codes(g)).toContain('CS 135');
+    expect(codes(g)).toContain('MATH 137');
+    expect(g.nodes.get('CS 135')!.choice?.defaultReason).toMatch(/normally start in CS135/);
+  });
+});
+
+group('trace', () => {
+  const tiny = {
+    edges: [
+      { from: 'A', to: 'B', kind: 'prereq' as const },
+      { from: 'B', to: 'C', kind: 'prereq' as const },
+      { from: 'X', to: 'C', kind: 'prereq' as const },
+      { from: 'C', to: 'D', kind: 'prereq' as const },
+      { from: 'L', to: 'B', kind: 'coreq' as const },
+    ],
+  };
+
+  it('finds ancestors and descendants, ignoring corequisite links', () => {
+    expect([...ancestors(tiny, 'C')].sort()).toEqual(['A', 'B', 'X']);
+    expect([...descendants(tiny, 'B')].sort()).toEqual(['C', 'D']);
+    expect(ancestors(tiny, 'B').has('L')).toBe(false);
+  });
+
+  it('traces CS 350 on BCS + Digital Hardware in term order', () => {
+    const g = resolvePlan(DH, catalog);
+    const anc = ancestors(g, 'CS 350');
+    for (const c of ['CS 135', 'CS 136', 'CS 240', 'CS 241', 'CS 246', 'ECE 222', 'ECE 124']) expect(anc.has(c)).toBe(true);
+    expect(anc.has('CS 251')).toBe(false);
+    const remaining = remainingBefore(g, 'CS 350', '1A');
+    expect(remaining.length).toBe([...anc].filter((a) => g.nodes.get(a)!.term !== '1A').length);
+    expect(descendants(g, 'CS 350').has('ECE 423')).toBe(true);
+  });
+});
+
+group('BCS + Digital Hardware behaviour', () => {
+  it('shows ECE 222 where plain BCS shows CS 251, plus the DH courses', () => {
+    const dh = codes(resolvePlan(DH, catalog));
+    const none = codes(resolvePlan(NONE, catalog));
+    expect(none).toContain('CS 251');
+    expect(dh).not.toContain('CS 251');
+    for (const c of ['ECE 222', 'ECE 124', 'ECE 224', 'ECE 327', 'ECE 423']) expect(dh).toContain(c);
+    const arch = [...resolvePlan(DH, catalog).nodes.values()].find((n) => n.reqId === 'dh-arch')!;
+    expect(arch.choice?.options.sort()).toEqual(['CS 450', 'ECE 320']);
+  });
+
+  it('removes every ECE, MTE and GENE course when the specialization is None', () => {
+    const g = resolvePlan(NONE, catalog);
+    const eng = (c: string) => /^(ECE|MTE|GENE) /.test(c);
+    expect(codes(g).filter(eng)).toEqual([]);
+    for (const n of g.nodes.values()) expect((n.slot?.options ?? []).filter(eng)).toEqual([]);
+  });
+
+  it('keeps electives off the path: pools appear only as slots', () => {
+    const g = resolvePlan(DH, catalog);
+    const systems = [...g.nodes.values()].filter((n) => n.reqId === 'dh-systems');
+    expect(systems.every((n) => n.kind === 'slot')).toBe(true);
+    expect(codes(g)).not.toContain('CS 452');
+  });
+
+  it('marks 1A and 1B as done when the current term is 2A', () => {
+    const g = resolvePlan(DH, catalog);
+    for (const n of g.nodes.values()) {
+      const s = statusOf(g, n.id, '2A');
+      if (n.term === '1A' || n.term === '1B') expect(s).toBe('done');
+      if (n.term === '2A') expect(s).toBe('now');
+    }
+    expect(statusOf(g, 'CS 240', '2A')).toBe('open');
+  });
+});
