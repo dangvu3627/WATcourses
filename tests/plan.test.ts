@@ -11,6 +11,9 @@ import {
   remainingBefore,
   resolvePlan,
   statusOf,
+  checkMoves,
+  termLoad,
+  TERM_LIMIT,
 } from '../src/lib/graph';
 
 const root = join(import.meta.dirname, '..');
@@ -199,5 +202,47 @@ group('picking a course for a "Choose 1" slot', () => {
     const g = resolvePlan(NONE, catalog, { [s.id]: 'CS 343' });
     const n = g.nodes.get('CS 343')!;
     for (const a of ancestors(g, 'CS 343')) expect(TERMS.indexOf(g.nodes.get(a)!.term)).toBeLessThan(TERMS.indexOf(n.term));
+  });
+});
+
+group('moving courses between terms', () => {
+  const term = (moves: Record<string, string>, id: string) => resolvePlan(DH, catalog, {}, { terms: moves as never }).nodes.get(id)!.term;
+
+  it('moves STAT 230 from 2A to 1B: its prerequisite MATH 137 is in 1A', () => {
+    expect(term({}, 'STAT 230')).toBe('2A');
+    expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '1B' })).toEqual([]);
+    expect(term({ 'STAT 230': '1B' }, 'STAT 230')).toBe('1B');
+  });
+
+  it('refuses a move before a prerequisite, and names it', () => {
+    const p = checkMoves(DH, catalog, {}, {}, { 'CS 240': '1B' });
+    expect(p.length).toBeGreaterThan(0);
+    expect(p.join(' ')).toMatch(/CS 240 needs CS 2\d\d first/);
+  });
+
+  it('refuses a move that leaves a later course without its prerequisite', () => {
+    // CS 240 (2B) needs STAT 230.
+    expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '3A' }).join(' ')).toMatch(/CS 240 needs STAT 230 first/);
+  });
+
+  it(`refuses a ${TERM_LIMIT + 1}th course in a term, but allows a swap`, () => {
+    // 1B: CS 136, CS 136L (lab, not counted), MATH 136, MATH 138, a communication slot = 4.
+    expect(termLoad(resolvePlan(DH, catalog))['1B']).toBe(4);
+    const full = { 'STAT 230': '1B' } as const;
+    expect(checkMoves(DH, catalog, {}, {}, full)).toEqual([]);
+    expect(checkMoves(DH, catalog, {}, full, { ...full, 'MTE 120': '1B' }).join(' ')).toMatch(/1B already has 5 courses/);
+    // Swap: MTE 120 into 1B, STAT 230 back to 2A.
+    expect(checkMoves(DH, catalog, {}, full, { 'STAT 230': '2A', 'MTE 120': '1B' })).toEqual([]);
+  });
+
+  it('does not count labs toward the limit (CS 136L in 1B)', () => {
+    const g = resolvePlan(NONE, catalog);
+    const in1B = [...g.nodes.values()].filter((n) => n.term === '1B');
+    expect(in1B.some((n) => n.code === 'CS 136L')).toBe(true);
+    expect(termLoad(g)['1B']).toBe(in1B.length - 1);
+  });
+
+  it('keeps old problems from blocking an unrelated move (CS 350 and ECE 222 both in 3A)', () => {
+    expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '1B' })).toEqual([]);
   });
 });

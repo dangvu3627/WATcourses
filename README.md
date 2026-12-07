@@ -1,24 +1,30 @@
 # UW Course Path
 
 A local planning tool for University of Waterloo CS students. Choose a program (BCS or BMath (CS)),
-a specialization and your current term to see:
+a specialization and your current term. The whole screen is a tree graph of your degree: one column
+per term, with lines running from each prerequisite to what it unlocks (dashed lines are
+corequisites).
 
-- **Degree path**: required courses by term, with dashed slots for choose-from requirements and
-  dropdowns where the plan accepts one of several courses.
-- **Tree graph**: one fixed column per term. Lines run from a prerequisite to what it unlocks, and
-  dashed lines are corequisites.
-- **Electives**: each choose-from list with its rule and the options open to you.
 - **Trace**: click a course to highlight everything you must take first (orange) and what it
-  unlocks (blue). The side panel lists the chain in term order, unlocks, corequisites,
-  antirequisites, grade minimums, the Calendar's raw text and how many courses are left.
+  unlocks (blue). A side drawer lists the chain in term order, unlocks, corequisites,
+  antirequisites, grade minimums, how many courses are left, and the Calendar's raw text.
+- **"One of" choices**: a course marked ▾ accepts alternatives (CS 136 or CS 146). Switch it in
+  the drawer.
+- **"Choose 1" slots**: dashed nodes are choose-from requirements. Click one and pick a course;
+  it replaces the slot with its prerequisites and its term, and can be traced like any course.
+- **Drag and drop**: drag a course to another term column, e.g. STAT 230 from 2A to 1B, or drop
+  it onto a course in another term to swap the two. A move is refused, with the reason, if it would:
+  - put a course in or before the term of a prerequisite (a corequisite may share the term)
+  - leave a later course without its prerequisite
+  - break the course's Calendar "Level at least" rule
+  - put more than **5 courses** in a term. Labs such as CS 136L don't count toward the 5, so 1B
+    can hold five courses plus CS 136L.
 
-- **Picking a course for a slot**: choose a course from a dashed "Choose 1" slot, using the card's
-  dropdown or the side panel. The course replaces the slot on the path and in the graph, with its
-  prerequisites and its term, and is traced like any other course. A course picked for one slot
-  is not offered in the others. "Clear pick" reopens the slot.
+  Each column header shows its count (e.g. `1B 4/5`). "Reset moves" undoes every move, and
+  "Move back" in the drawer undoes one.
 
-Every setting (program, specialization, term, view, selected course, "one of" and slot picks) is stored in
-the URL, so you can share a view as a link.
+Every setting (program, specialization, term, selected course, picks and moves) is stored in the
+URL, so you can share a view as a link.
 
 > This is a planning view, not a degree audit. The Undergraduate Calendar and CS advisors decide
 > what counts.
@@ -82,6 +88,14 @@ Calendar questions that are still open, and the choices the app makes for now, a
   "computed".
 - **Status.** Earlier terms are *done* and the current term is *taking now*. A course is *open
   next term* when all its prerequisites are done or being taken now.
+- **Moves.** A dragged course keeps the term you chose. Courses the app placed itself (added
+  prerequisites, picked electives) follow their prerequisites, so moving STAT 230 earlier can
+  move them earlier too. The checks live in `checkMoves` in `src/lib/graph.ts`.
+
+**Change from the spec's UI:** the spec asked for three views (Degree path, Tree graph and
+Electives) next to a side panel. At the user's request the app now shows only the tree graph, full
+screen, with the trace in a drawer. Choices and slot picks moved into that drawer, and drag and
+drop plus the 5-course limit were added.
 
 ## Stack
 
@@ -105,7 +119,7 @@ requisites parse fully at 99.5% from the Open Data API and at 99.5% from the Cal
 
 ```
 src/lib/        pure logic: types, requisite parsers, eligibility, plan graph and tracing
-src/components/ path, graph, electives, side panel
+src/components/ tree graph (React Flow) and trace drawer
 scripts/        fetch, build, plan composition
 data/           plans, snapshot, build output, open questions
 tests/          Vitest, with real fixtures

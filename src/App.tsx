@@ -1,24 +1,25 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { TERMS, type Term } from './lib/types';
 import { catalog, programs, specializationsFor } from './data';
-import { useUrlState, type View } from './urlState';
+import { checkMoves } from './lib/graph';
+import { useUrlState } from './urlState';
 import { useModel } from './model';
-import { PathView } from './components/PathView';
 import { GraphView } from './components/GraphView';
-import { ElectivesView } from './components/ElectivesView';
 import { SidePanel } from './components/SidePanel';
-
-const HINTS: Record<View, string> = {
-  path: 'Suggested order, term by term',
-  graph: 'Lines run from a prerequisite (left) to what it unlocks (right)',
-  electives: 'Choose-from lists, kept off the main path',
-};
 
 export default function App() {
   const [state, update] = useUrlState();
   const model = useModel(state);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
 
   const select = useCallback((id: string) => update({ sel: state.sel === id ? null : id }), [state.sel, update]);
+
   const choose = useCallback(
     (key: string, code: string) => {
       const choices = { ...state.choices };
@@ -33,38 +34,50 @@ export default function App() {
     [state.choices, state.sel, model.graph, update],
   );
 
+  /** Drag-and-drop: move a course to a term, or swap two courses. Refused moves explain why. */
+  const move = useCallback(
+    (id: string, term: Term, swapWith?: string) => {
+      const after = { ...state.moves, [id]: term };
+      if (swapWith) after[swapWith] = model.graph.nodes.get(id)!.term;
+      const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
+      if (problems.length) {
+        setNotice(problems[0]);
+        return;
+      }
+      setNotice(null);
+      update({ moves: after });
+    },
+    [state.moves, state.choices, model.graph, model.plan, update],
+  );
+
+  const moveBack = useCallback(
+    (id: string) => {
+      const after = { ...state.moves };
+      delete after[id];
+      const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
+      if (problems.length) setNotice(problems[0]);
+      else update({ moves: after });
+    },
+    [state.moves, state.choices, model.plan, update],
+  );
+
   const specs = specializationsFor(state.program);
-  const tabs: { view: View; label: string }[] = [
-    { view: 'path', label: `Degree path · ${model.counts.required} required` },
-    { view: 'graph', label: 'Tree graph' },
-    { view: 'electives', label: `Electives · ${model.electiveCount} open to you` },
-  ];
+  const moved = Object.keys(state.moves).length;
 
   return (
-    <div className="app">
-      <header className="header">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <div className="shell">
+      <header className="topbar">
+        <h1 className="display brand-name">
+          <span className="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <circle cx="5" cy="6" r="2.5" />
               <circle cx="19" cy="6" r="2.5" />
               <circle cx="12" cy="18" r="2.5" />
               <path d="M6.5 8l4.5 8M17.5 8L13 16" />
             </svg>
-          </div>
-          <div>
-            <h1 className="display">UW Course Path</h1>
-            <p>What to take, and in what order, for your plan</p>
-          </div>
-        </div>
-        <p className="header-note">{model.plan.calendarYear} Undergraduate Calendar · not an official degree audit</p>
-      </header>
-
-      <section className="profile" aria-label="Your profile">
-        <div className="field">
-          <span className="field-label">Faculty</span>
-          <span className="field-value">Mathematics</span>
-        </div>
+          </span>
+          UW Course Path
+        </h1>
         <label className="field">
           <span className="field-label">Program</span>
           <select
@@ -72,7 +85,7 @@ export default function App() {
             onChange={(e) => {
               const program = e.target.value;
               const ok = specializationsFor(program).some((s) => s.key === state.specialization);
-              update({ program, specialization: ok ? state.specialization : 'none', sel: null });
+              update({ program, specialization: ok ? state.specialization : 'none', sel: null, moves: {} });
             }}
           >
             {programs.map((p) => (
@@ -84,7 +97,7 @@ export default function App() {
         </label>
         <label className="field">
           <span className="field-label">Specialization</span>
-          <select value={state.specialization} onChange={(e) => update({ specialization: e.target.value })}>
+          <select value={state.specialization} onChange={(e) => update({ specialization: e.target.value, sel: null, moves: {} })}>
             {specs.map((s) => (
               <option key={s.key} value={s.key}>
                 {s.title}
@@ -102,64 +115,32 @@ export default function App() {
             ))}
           </select>
         </label>
-        <p className="hidden-note">{model.hiddenNote}</p>
-      </section>
-
-      <div className="tabs" role="tablist" aria-label="Views">
-        {tabs.map((t) => (
-          <button
-            key={t.view}
-            type="button"
-            role="tab"
-            className="tab"
-            aria-selected={state.view === t.view}
-            onClick={() => update({ view: t.view })}
-          >
-            {t.label}
+        {moved > 0 && (
+          <button type="button" className="btn" onClick={() => update({ moves: {} })}>
+            Reset {moved} move{moved === 1 ? '' : 's'}
           </button>
-        ))}
-      </div>
+        )}
+      </header>
 
-      <div className="layout">
-        <main className="board" role="tabpanel" aria-label={tabs.find((t) => t.view === state.view)!.label}>
-          <div className="legend">
-            <span className="legend-title">{HINTS[state.view]}</span>
-            <span className="legend-item">
-              <span className="swatch anc" />
-              Take first
-            </span>
-            <span className="legend-item">
-              <span className="swatch desc" />
-              Unlocked by it
-            </span>
-            <span className="legend-item">
-              <span className="swatch slot" />
-              Choice slot
-            </span>
-            {state.view === 'graph' && (
-              <span className="legend-item">
-                <span className="swatch coreq" />
-                Corequisite
-              </span>
-            )}
-            {state.sel && (
-              <button type="button" className="btn" onClick={() => update({ sel: null })}>
-                Clear selection
-              </button>
-            )}
+      <main className="stage">
+        <GraphView model={model} current={state.term} onSelect={select} onMove={move} />
+        {notice && (
+          <div className="toast" role="status">
+            {notice}
+            <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
+              ×
+            </button>
           </div>
-          {state.view === 'path' && <PathView model={model} current={state.term} onSelect={select} onChoose={choose} />}
-          {state.view === 'graph' && <GraphView model={model} current={state.term} onSelect={select} />}
-          {state.view === 'electives' && <ElectivesView model={model} onSelect={select} />}
-        </main>
-        <SidePanel model={model} current={state.term} onSelect={select} onChoose={choose} />
-      </div>
-
-      <p className="footer">
-        Requirements from the {model.plan.calendarYear} Undergraduate Calendar and the Cheriton School of Computer Science checklists;
-        term placement from the CS school&apos;s suggested course sequences. Course data: {catalog.sourceDetail}. This is a planning
-        view, not a degree audit: the Undergraduate Calendar and CS advisors decide graduation.
-      </p>
+        )}
+        <SidePanel
+          model={model}
+          current={state.term}
+          onSelect={select}
+          onChoose={choose}
+          onClose={() => update({ sel: null })}
+          onMoveBack={moveBack}
+        />
+      </main>
     </div>
   );
 }

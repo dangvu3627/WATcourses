@@ -132,7 +132,7 @@ export function prereqSummary(course: Course | undefined, graph: PlanGraph): str
 export function useModel(state: AppState): Model {
   const plan = plans[`${state.program}--${state.specialization}`] ?? plans['bcs--none'];
 
-  const graph = useMemo(() => resolvePlan(plan, catalog, state.choices), [plan, state.choices]);
+  const graph = useMemo(() => resolvePlan(plan, catalog, state.choices, { terms: state.moves }), [plan, state.choices, state.moves]);
 
   const base = useMemo(() => {
     const byTerm = Object.fromEntries(TERMS.map((t) => [t, [] as GraphNode[]])) as Record<Term, GraphNode[]>;
@@ -195,7 +195,7 @@ export function useModel(state: AppState): Model {
     const course = catalog.courses[id];
     if (!node && !course) return null;
     const onPath = !!node;
-    const traceGraph = onPath || !course ? graph : resolvePlan(plan, catalog, state.choices, { extraRoots: [id] });
+    const traceGraph = onPath || !course ? graph : resolvePlan(plan, catalog, state.choices, { extraRoots: [id], terms: state.moves });
     const anc = ancestors(traceGraph, id);
     const desc = descendants(traceGraph, id);
     const ti = (t: Term) => TERMS.indexOf(t);
@@ -243,7 +243,7 @@ export function useModel(state: AppState): Model {
       status: tnode ? statusOf(traceGraph, id, state.term) : undefined,
       onPath,
     };
-  }, [state.sel, state.term, state.choices, graph, plan, electives]);
+  }, [state.sel, state.term, state.choices, state.moves, graph, plan, electives]);
 
   const hiddenNote = useMemo(() => {
     const parts: string[] = [];

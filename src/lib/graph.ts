@@ -42,6 +42,8 @@ export interface GraphNode {
   fills?: SlotInfo & { slotId: string };
   /** The Calendar restricts this course to other students, but the plan names it. */
   restrictedNote?: string[];
+  /** The student moved this course (or slot) to another term. */
+  moved?: boolean;
 }
 
 export interface SlotInfo {
@@ -82,7 +84,15 @@ export interface PlanGraph {
 export interface ResolveOptions {
   /** Extra courses to add (for tracing an elective that is not on the path). */
   extraRoots?: CourseCode[];
+  /** Terms the student chose by dragging, by node id (course code or slot id). */
+  terms?: Record<string, Term>;
 }
+
+/** The most courses a term may hold; labs such as CS 136L don't count. */
+export const TERM_LIMIT = 5;
+
+/** A lab or other add-on course that doesn't count toward the term limit (CS 136L, BIOL 130L). */
+export const isExtraCourse = (code: CourseCode | undefined) => !!code && /\d{3}L$/.test(code);
 
 const termIndex = (t: Term) => TERMS.indexOf(t);
 const termAt = (i: number): Term => TERMS[Math.max(0, Math.min(TERMS.length - 1, i))];
@@ -252,7 +262,14 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
   function addNode(n: GraphNode) {
     // Two requirements may name the same course (e.g. CS 452 in a specialization list and a pool):
     // keep the first.
-    if (!nodes.has(n.id)) nodes.set(n.id, n);
+    if (nodes.has(n.id)) return;
+    const moved = opts.terms?.[n.id];
+    if (moved && TERMS.includes(moved)) {
+      n.term = moved;
+      n.termComputed = false;
+      n.moved = true;
+    }
+    nodes.set(n.id, n);
   }
 
   // 2. Prerequisites: walk each course's tree, adding edges to courses on the path and adding
@@ -557,4 +574,78 @@ export function sameTermPrereqs(graph: PlanGraph): { course: string; prereq: str
   return graph.edges
     .filter((e) => e.kind === 'prereq' && graph.nodes.get(e.from)!.term === graph.nodes.get(e.to)!.term)
     .map((e) => ({ course: e.to, prereq: e.from, term: graph.nodes.get(e.to)!.term }));
+}
+
+// ---------------------------------------------------------------------------
+// Moving courses between terms
+
+/** Courses per term that count toward TERM_LIMIT (slots count; labs don't). */
+export function termLoad(graph: PlanGraph): Record<Term, number> {
+  const load = Object.fromEntries(TERMS.map((t) => [t, 0])) as Record<Term, number>;
+  for (const n of graph.nodes.values()) if (!isExtraCourse(n.code)) load[n.term]++;
+  return load;
+}
+
+/** Earliest term the Calendar allows a course by its own "Level at least" rule. */
+export function levelFloor(catalog: Catalog, code: CourseCode | undefined): Term | null {
+  const c = code ? catalog.courses[code] : undefined;
+  const levels = c ? splitReq(c.req).levels.filter((l) => !l.program && TERMS.includes(l.level as Term)) : [];
+  if (!levels.length) return null;
+  return TERMS[Math.max(...levels.map((l) => termIndex(l.level as Term)))];
+}
+
+/**
+ * Why a set of moves can't be made, in plain words; empty when it can. A move is refused when it
+ * puts a course in or before the term of something it needs (a corequisite may share the term),
+ * below the course's Calendar level, or past TERM_LIMIT in a term. Problems that were already in
+ * the plan before the move (e.g. CS 350 with ECE 222 in 3A) are not blamed on it.
+ */
+export function checkMoves(
+  plan: Plan,
+  catalog: Catalog,
+  choices: Choices,
+  before: Record<string, Term>,
+  after: Record<string, Term>,
+): string[] {
+  const g0 = resolvePlan(plan, catalog, choices, { terms: before });
+  const g1 = resolvePlan(plan, catalog, choices, { terms: after });
+  const label = (g: PlanGraph, id: string) => {
+    const n = g.nodes.get(id);
+    return n?.code ?? n?.title ?? id;
+  };
+  const clash = (g: PlanGraph) =>
+    new Map(
+      g.edges
+        .filter((e) => {
+          const a = termIndex(g.nodes.get(e.from)!.term);
+          const b = termIndex(g.nodes.get(e.to)!.term);
+          return e.kind === 'coreq' ? a > b : a >= b;
+        })
+        .map((e) => [`${e.from}>${e.to}`, e] as const),
+    );
+  const old = clash(g0);
+  const problems: string[] = [];
+  for (const [k, e] of clash(g1)) {
+    if (old.has(k)) continue;
+    const need = g1.nodes.get(e.from)!;
+    const course = g1.nodes.get(e.to)!;
+    problems.push(
+      e.kind === 'coreq'
+        ? `${label(g1, e.to)} must be taken with or after ${label(g1, e.from)} (${need.term}).`
+        : `${label(g1, e.to)} needs ${label(g1, e.from)} first, but ${label(g1, e.from)} would be in ${need.term} and ${label(g1, e.to)} in ${course.term}.`,
+    );
+  }
+  for (const [id, t] of Object.entries(after)) {
+    if (before[id] === t) continue;
+    const floor = levelFloor(catalog, g1.nodes.get(id)?.code);
+    if (floor && termIndex(t) < termIndex(floor)) problems.push(`The Calendar allows ${label(g1, id)} from level ${floor} on.`);
+  }
+  const l0 = termLoad(g0);
+  const l1 = termLoad(g1);
+  for (const t of TERMS) {
+    if (l1[t] > TERM_LIMIT && l1[t] > l0[t]) {
+      problems.push(`${t} already has ${TERM_LIMIT} courses (labs like CS 136L don't count). Drop onto a course there to swap.`);
+    }
+  }
+  return problems;
 }

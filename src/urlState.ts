@@ -5,29 +5,28 @@ import { TERMS, type Term } from './lib/types';
 import type { Choices } from './lib/graph';
 import { planIndex } from './data';
 
-export type View = 'path' | 'graph' | 'electives';
-
 export interface AppState {
   program: string;
   specialization: string;
   term: Term;
-  view: View;
   /** Selected course code or slot id. */
   sel: string | null;
   choices: Choices;
+  /** Terms the student dragged courses to, by node id. */
+  moves: Record<string, Term>;
 }
 
 export const DEFAULT_STATE: AppState = {
   program: 'bcs',
   specialization: 'digital-hardware',
   term: '1A',
-  view: 'path',
   sel: null,
   choices: {},
+  moves: {},
 };
 
 // Choices are written as "key>code" pairs separated by "~", e.g. pick=CS 136|CS 146>CS 146
-function encodeChoices(c: Choices): string {
+function encodeChoices(c: Record<string, string>): string {
   return Object.entries(c)
     .map(([k, v]) => `${k}>${v}`)
     .join('~');
@@ -50,14 +49,16 @@ export function parseState(search: string): AppState {
   const spec = q.get('spec') ?? (q.has('program') ? 'none' : DEFAULT_STATE.specialization);
   const validSpec = planIndex.some((p) => p.program === validProgram && p.specialization === spec) ? spec : 'none';
   const term = (q.get('term') ?? '').toUpperCase() as Term;
-  const view = q.get('view') as View;
+  const moves = Object.fromEntries(
+    Object.entries(decodeChoices(q.get('move'))).filter(([, t]) => TERMS.includes(t as Term)),
+  ) as Record<string, Term>;
   return {
     program: validProgram,
     specialization: validSpec,
     term: TERMS.includes(term) ? term : DEFAULT_STATE.term,
-    view: view === 'graph' || view === 'electives' ? view : 'path',
     sel: q.get('sel'),
     choices: decodeChoices(q.get('pick')),
+    moves,
   };
 }
 
@@ -66,10 +67,11 @@ export function toSearch(s: AppState): string {
   q.set('program', s.program);
   q.set('spec', s.specialization);
   q.set('term', s.term);
-  if (s.view !== 'path') q.set('view', s.view);
   if (s.sel) q.set('sel', s.sel);
   const picks = encodeChoices(s.choices);
   if (picks) q.set('pick', picks);
+  const moves = encodeChoices(s.moves);
+  if (moves) q.set('move', moves);
   return '?' + q.toString();
 }
 

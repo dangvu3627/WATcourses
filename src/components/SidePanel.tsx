@@ -2,13 +2,20 @@ import { TERMS, type ReqNode, type Term } from '../lib/types';
 import { describe, splitReq } from '../lib/reqTree';
 import type { Model } from '../model';
 import { catalog } from '../data';
-import { openOptions } from './CourseCard';
+import type { SlotInfo } from '../lib/graph';
+
+/** Options a slot can still take: its own pick plus anything not already on the path. */
+function openOptions(slot: SlotInfo, current: string | undefined, onPath: (code: string) => boolean): string[] {
+  return slot.options.filter((o) => o === current || !onPath(o));
+}
 
 interface Props {
   model: Model;
   current: Term;
   onSelect: (id: string) => void;
   onChoose: (key: string, code: string) => void;
+  onClose: () => void;
+  onMoveBack: (id: string) => void;
 }
 
 function grades(node: ReqNode | null): string[] {
@@ -26,62 +33,11 @@ function grades(node: ReqNode | null): string[] {
   }
 }
 
-export function SidePanel({ model, current, onSelect, onChoose }: Props) {
+export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveBack }: Props) {
   const s = model.selection;
   const next = TERMS[TERMS.indexOf(current) + 1];
 
-  if (!s) {
-    return (
-      <aside className="side" aria-label="Trace">
-        <h2 className="display">Trace a course</h2>
-        <p style={{ color: 'var(--ink-2)' }}>
-          Click any course to see everything you must take before it, in term order, and what it opens up next.
-        </p>
-        <div className="stats">
-          <div className="stat">
-            <strong className="display">{model.counts.required}</strong>
-            <span>on your path</span>
-          </div>
-          <div className="stat">
-            <strong className="display">{model.counts.now}</strong>
-            <span>taking now</span>
-          </div>
-          <div className="stat">
-            <strong className="display">{model.counts.openNext}</strong>
-            <span>open {next ? `in ${next}` : 'next term'}</span>
-          </div>
-        </div>
-        <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-          Try CS 350{model.plan.specialization === 'digital-hardware' ? ' or ECE 423' : ''} to see a long chain, or a dashed slot to see your options.
-        </p>
-        {model.restrictedRequired.length > 0 && (
-          <div className="warn-box">
-            Your plan requires {model.restrictedRequired.map((n) => n.code).join(', ')}, but the Calendar restricts{' '}
-            {model.restrictedRequired.length === 1 ? 'it' : 'them'} to other programs. They stay on your path; ask a CS advisor about
-            enrolment.
-          </div>
-        )}
-        {model.plan.notes && model.plan.notes.length > 0 && (
-          <div className="side-section">
-            <h3>Plan notes</h3>
-            {model.plan.notes.map((n) => (
-              <p key={n} className="kv">
-                {n}
-              </p>
-            ))}
-          </div>
-        )}
-        <div className="side-section">
-          <h3>Sources</h3>
-          {model.plan.sources.map((src) => (
-            <a key={src.url} className="kv" href={src.url} target="_blank" rel="noreferrer">
-              {src.title}
-            </a>
-          ))}
-        </div>
-      </aside>
-    );
-  }
+  if (!s) return null;
 
   const node = s.node;
   const course = s.course;
@@ -99,20 +55,29 @@ export function SidePanel({ model, current, onSelect, onChoose }: Props) {
   else statusLine = `${s.remaining} more course${s.remaining === 1 ? '' : 's'} to finish before you can take this.`;
 
   const when = s.term
-    ? `${node ? 'Suggested term' : 'Earliest term'}: ${s.term}${s.termComputed ? ' (computed from prerequisites)' : ''}`
+    ? `${node?.moved ? 'Your term' : node ? 'Suggested term' : 'Earliest term'}: ${s.term}${node?.moved ? ' (moved)' : s.termComputed ? ' (computed from prerequisites)' : ''}`
     : '';
 
   return (
     <aside className="side" aria-label={`Trace of ${heading}`}>
       <div className="side-section" style={{ gap: 6 }}>
+        <button type="button" className="close" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
         <span className="chip">{chip}</span>
         <h2 className="display sel-code">{heading}</h2>
         {!slot && <p style={{ fontWeight: 500 }}>{course?.title ?? node?.title}</p>}
-        {when && <p style={{ fontSize: 13, color: 'var(--ink-2)' }}>{when}</p>}
-        <p className="status-line">{statusLine}</p>
-        {!s.onPath && course && (
-          <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>Not on your path: the trace adds its prerequisites to your plan.</p>
+        {when && (
+          <p style={{ fontSize: 13, color: 'var(--ink-2)' }}>
+            {when}
+            {node?.moved && (
+              <button type="button" className="link-btn" onClick={() => onMoveBack(node.id)}>
+                Move back
+              </button>
+            )}
+          </p>
         )}
+        <p className="status-line">{statusLine}</p>
       </div>
 
       {node?.choice && (
@@ -145,7 +110,6 @@ export function SidePanel({ model, current, onSelect, onChoose }: Props) {
           <p className="kv">{slot.rule}</p>
           {slot.options.length ? (
             <>
-              <p className="kv">Pick a course to put it on your path and graph, with its prerequisites.</p>
               <div className="pill-list">
                 {openOptions(slot, undefined, onPath).map((o) => (
                   <button
@@ -262,15 +226,15 @@ export function SidePanel({ model, current, onSelect, onChoose }: Props) {
             )}
           </div>
 
-          <div className="side-section">
-            <h3>Calendar requisite text</h3>
+          <details className="side-section">
+            <summary>Calendar requisite text</summary>
             <pre className="raw">{course.requisiteText || 'None listed.'}</pre>
             {course.url && (
               <a className="kv" href={course.url} target="_blank" rel="noreferrer">
                 Open {course.code} in the Undergraduate Calendar
               </a>
             )}
-          </div>
+          </details>
         </>
       )}
     </aside>
