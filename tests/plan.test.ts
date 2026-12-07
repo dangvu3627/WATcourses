@@ -1,7 +1,7 @@
 import { describe as group, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Catalog, Plan } from '../src/lib/types';
+import { TERMS, type Catalog, type Plan } from '../src/lib/types';
 import { compareByCatalogNumber, choiceKey } from '../src/lib/codes';
 import { groupMatches, courseEligibility, type Student } from '../src/lib/eligibility';
 import {
@@ -162,5 +162,42 @@ group('BCS + Digital Hardware behaviour', () => {
       if (n.term === '2A') expect(s).toBe('now');
     }
     expect(statusOf(g, 'CS 240', '2A')).toBe('open');
+  });
+});
+
+group('picking a course for a "Choose 1" slot', () => {
+  const firstSlot = (g: ReturnType<typeof resolvePlan>, reqId: string) =>
+    [...g.nodes.values()].find((n) => n.kind === 'slot' && n.reqId === reqId)!;
+
+  it('puts the pick on the path in the slot term, with its prerequisites and edges', () => {
+    const open = resolvePlan(DH, catalog);
+    const slot = firstSlot(open, 'dh-systems');
+    expect(slot.slot!.options).toContain('CS 452');
+    const g = resolvePlan(DH, catalog, { [slot.id]: 'CS 452' });
+    expect(g.nodes.has(slot.id)).toBe(false);
+    const n = g.nodes.get('CS 452')!;
+    expect(n.kind).toBe('course');
+    expect(n.fills?.slotId).toBe(slot.id);
+    expect(n.term).toBe(slot.term);
+    expect(ancestors(g, 'CS 452').has('CS 350')).toBe(true);
+    // The pool's other slot stays open.
+    expect([...g.nodes.values()].filter((x) => x.kind === 'slot' && x.reqId === 'dh-systems')).toHaveLength(1);
+  });
+
+  it('ignores a pick that is not an option or is already on the path', () => {
+    const slot = firstSlot(resolvePlan(DH, catalog), 'dh-systems');
+    expect(resolvePlan(DH, catalog, { [slot.id]: 'CS 999' }).nodes.has(slot.id)).toBe(true);
+    const other = slot.id.replace(/:0$/, ':1');
+    const g = resolvePlan(DH, catalog, { [slot.id]: 'CS 452', [other]: 'CS 452' });
+    expect(g.nodes.has(other)).toBe(true);
+  });
+
+  it('moves a pick later when its prerequisites need it', () => {
+    // The pick sits after every course it needs, even if that is later than the slot's term.
+    const g0 = resolvePlan(NONE, catalog);
+    const s = [...g0.nodes.values()].find((x) => x.kind === 'slot' && x.slot!.options.includes('CS 343'))!;
+    const g = resolvePlan(NONE, catalog, { [s.id]: 'CS 343' });
+    const n = g.nodes.get('CS 343')!;
+    for (const a of ancestors(g, 'CS 343')) expect(TERMS.indexOf(g.nodes.get(a)!.term)).toBeLessThan(TERMS.indexOf(n.term));
   });
 });

@@ -2,6 +2,7 @@ import { TERMS, type ReqNode, type Term } from '../lib/types';
 import { describe, splitReq } from '../lib/reqTree';
 import type { Model } from '../model';
 import { catalog } from '../data';
+import { openOptions } from './CourseCard';
 
 interface Props {
   model: Model;
@@ -87,7 +88,8 @@ export function SidePanel({ model, current, onSelect, onChoose }: Props) {
   const split = splitReq(course?.req ?? null);
   const slot = node?.kind === 'slot' ? node.slot : undefined;
   const heading = slot ? node!.title : s.id;
-  const chip = node ? (node.origin === 'prereq' ? 'Prerequisite of your plan' : node.group) : 'Elective option';
+  const chip = node ? (node.origin === 'prereq' ? 'Prerequisite of your plan' : node.fills ? `Your pick · ${node.fills.title}` : node.group) : 'Elective option';
+  const onPath = (c: string) => model.graph.nodes.has(c);
 
   let statusLine = '';
   if (slot) statusLine = `Choose ${slot.count > 1 ? `${slot.count} courses` : 'a course'} for this requirement.`;
@@ -139,19 +141,52 @@ export function SidePanel({ model, current, onSelect, onChoose }: Props) {
 
       {slot && (
         <div className="side-section">
-          <h3>Options for this slot · {slot.options.length}</h3>
+          <h3>Options for this slot · {openOptions(slot, undefined, onPath).length}</h3>
           <p className="kv">{slot.rule}</p>
           {slot.options.length ? (
-            <div className="pill-list">
-              {slot.options.map((o) => (
-                <button key={o} type="button" className="pill" onClick={() => onSelect(o)}>
-                  {o}
-                </button>
-              ))}
-            </div>
+            <>
+              <p className="kv">Pick a course to put it on your path and graph, with its prerequisites.</p>
+              <div className="pill-list">
+                {openOptions(slot, undefined, onPath).map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    className="pill"
+                    title={catalog.courses[o]?.title}
+                    onClick={() => onChoose(s.id, o)}
+                  >
+                    {o}
+                  </button>
+                ))}
+              </div>
+            </>
           ) : (
             <p className="kv">Any course that meets the rule counts.</p>
           )}
+        </div>
+      )}
+
+      {node?.fills && (
+        <div className="side-section">
+          <h3>Your pick for {node.fills.title}</h3>
+          <p className="kv">{node.fills.rule}</p>
+          <div className="pick-row">
+            <select
+              aria-label={`Change your pick for ${node.fills.title}`}
+              value={node.code}
+              onChange={(e) => onChoose(node.fills!.slotId, e.target.value)}
+              style={{ fontWeight: 700, padding: '6px 10px', borderRadius: 7, border: '1px solid #d9d9d4', minHeight: 36 }}
+            >
+              {openOptions(node.fills, node.code, onPath).map((o) => (
+                <option key={o} value={o}>
+                  {o} · {catalog.courses[o]?.title ?? ''}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn" onClick={() => onChoose(node.fills!.slotId, '')}>
+              Clear pick
+            </button>
+          </div>
         </div>
       )}
 

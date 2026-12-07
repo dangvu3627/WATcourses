@@ -140,7 +140,7 @@ export function useModel(state: AppState): Model {
     for (const t of TERMS) {
       byTerm[t].sort((a, b) => {
         // Plan courses first, then prerequisites the plan pulls in, then slots.
-        const rank = (n: GraphNode) => (n.kind === 'slot' ? 2 : n.origin === 'plan' ? 0 : 1);
+        const rank = (n: GraphNode) => (n.kind === 'slot' || n.fills ? 2 : n.origin === 'plan' ? 0 : 1);
         return rank(a) - rank(b) || (a.code ?? a.id).localeCompare(b.code ?? b.id);
       });
     }

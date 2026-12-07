@@ -772,3 +772,25 @@ a:focus-visible {
 .card-body select {
   pointer-events: auto;
 }
+
+/* A course the student picked for a choice slot: solid card with a dashed accent on the left. */
+.card.picked {
+  border-left: 3px dashed #9a9a92;
+}
+.gnode.picked {
+  border-left: 3px dashed #9a9a92;
+}
+.card-sub {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.pick-row select {
+  max-width: 100%;
+  min-width: 0;
+}
+.pick-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}

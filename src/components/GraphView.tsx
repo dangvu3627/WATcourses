@@ -65,7 +65,7 @@ interface CourseNodeData extends Record<string, unknown> {
   status: string;
   slot: boolean;
   added: boolean;
-  onSelect: (id: string) => void;
+  picked: boolean;
   id: string;
 }
 
@@ -77,10 +77,9 @@ const CourseNode = memo(function CourseNode({ data }: NodeProps<Node<CourseNodeD
       <Handle id="bottom-in" type="target" position={Position.Bottom} isConnectable={false} />
       <button
         type="button"
-        className={`gnode role-${data.role} ${data.status}${data.slot ? ' slot' : ''}${data.added ? ' added' : ''}`}
+        className={`gnode role-${data.role} ${data.status}${data.slot ? ' slot' : ''}${data.added ? ' added' : ''}${data.picked ? ' picked' : ''}`}
         title={`${data.label} · ${data.sub}`}
         aria-pressed={data.role === 'sel'}
-        onClick={() => data.onSelect(data.id)}
       >
         {data.label}
         <small>{data.sub}</small>
@@ -158,12 +157,12 @@ export function GraphView({ model, current, onSelect }: Props) {
         data: {
           id: n.id,
           label: n.kind === 'slot' ? (n.slot!.count > 1 ? `${n.title.split(' or ')[0]} (${n.slot!.index + 1}/${n.slot!.count})` : n.title.split(',')[0]) : n.choice ? `${n.code} ▾` : n.code!,
-          sub: n.kind === 'slot' ? 'choice slot' : n.title,
+          sub: n.kind === 'slot' ? 'choice slot' : n.fills ? `your pick · ${n.title}` : n.title,
           role: model.role(n.id),
           status: model.status(n.id),
           slot: n.kind === 'slot',
           added: n.origin === 'prereq',
-          onSelect,
+          picked: !!n.fills,
         } satisfies CourseNodeData,
         draggable: false,
         selectable: false,
@@ -205,7 +204,7 @@ export function GraphView({ model, current, onSelect }: Props) {
       width: PAD * 2 + (TERMS.length - 1) * COL_W + NODE_W,
       height: TOP + maxRows * ROW_H + PAD,
     };
-  }, [graph, order, model, selection, current, onSelect]);
+  }, [graph, order, model, selection, current]);
 
   // The canvas keeps its full width and scrolls sideways (on a phone, too); on wider screens
   // React Flow also pans and zooms.
@@ -228,6 +227,9 @@ export function GraphView({ model, current, onSelect }: Props) {
           zoomOnPinch={!narrow}
           zoomOnDoubleClick={false}
           preventScrolling={false}
+          // A click handler keeps pointer events on nodes (React Flow turns them off for nodes
+          // that are neither selectable nor draggable). The button's click bubbles up to here.
+          onNodeClick={(_e, n) => n.type === 'course' && onSelect(n.id)}
         >
           {!narrow && <Controls showInteractive={false} />}
         </ReactFlow>

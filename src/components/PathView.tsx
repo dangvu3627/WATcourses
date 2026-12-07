@@ -44,6 +44,7 @@ export function PathView({ model, current, onSelect, onChoose }: Props) {
                   nextTerm={next ? `in ${next}` : undefined}
                   onSelect={onSelect}
                   onChoose={onChoose}
+                  onPath={(c) => model.graph.nodes.has(c)}
                 />
               ))}
             </div>

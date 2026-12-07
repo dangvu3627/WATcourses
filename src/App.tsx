@@ -21,10 +21,14 @@ export default function App() {
   const select = useCallback((id: string) => update({ sel: state.sel === id ? null : id }), [state.sel, update]);
   const choose = useCallback(
     (key: string, code: string) => {
-      const choices = { ...state.choices, [key]: code };
-      // Keep the selection on the same requirement after a switch.
-      const prev = state.sel && model.graph.nodes.get(state.sel)?.choice?.key === key ? code : state.sel;
-      update({ choices, sel: prev });
+      const choices = { ...state.choices };
+      if (code) choices[key] = code;
+      else delete choices[key];
+      // Keep the selection on the same requirement after a switch: a "one of" moves to the new
+      // course; a slot moves to its pick, or back to the open slot when the pick is cleared.
+      const selNode = state.sel ? model.graph.nodes.get(state.sel) : undefined;
+      const sameReq = selNode && (selNode.choice?.key === key || selNode.fills?.slotId === key || selNode.id === key);
+      update({ choices, sel: sameReq ? code || key : state.sel });
     },
     [state.choices, state.sel, model.graph, update],
   );

@@ -37,10 +37,24 @@ export interface GraphNode {
   group: string;
   choice?: Choice;
   /** For slots: the pool's options and rule. */
-  slot?: { reqId: string; index: number; count: number; title: string; rule: string; options: CourseCode[] };
+  slot?: SlotInfo;
+  /** For a course the student picked for a pool slot: the slot it fills. */
+  fills?: SlotInfo & { slotId: string };
   /** The Calendar restricts this course to other students, but the plan names it. */
   restrictedNote?: string[];
 }
+
+export interface SlotInfo {
+  reqId: string;
+  index: number;
+  count: number;
+  title: string;
+  rule: string;
+  options: CourseCode[];
+}
+
+/** Key of a pool slot, used as its node id and as its key in `Choices`. */
+export const slotId = (reqId: string, index: number) => `slot:${reqId}:${index}`;
 
 export interface GraphEdge {
   from: string;
@@ -136,6 +150,9 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
     return { list: defaultOrder(ok), restricted: false };
   };
 
+  /** Earliest term of a course the student picked for a slot: the slot's own term. */
+  const slotFloor = new Map<string, { term: number; fromSource: boolean }>();
+
   const pick = (key: string, list: CourseCode[], fallback: CourseCode): CourseCode =>
     choices[key] && list.includes(choices[key]) ? choices[key] : fallback;
 
@@ -190,8 +207,30 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
       const { list } = filterOptions(options, `${req.group}: ${req.title}`);
       if (!req.slotTerms && !req.onPath) continue;
       for (let i = 0; i < req.count; i++) {
+        const id = slotId(req.id, i);
+        const info: SlotInfo = { reqId: req.id, index: i, count: req.count, title: req.title, rule: req.rule, options: req.ruleOnly ? [] : list };
+        // The student's pick for this slot becomes a course on the path. A pick that is not an
+        // option, or is already on the path (another slot or requirement), leaves the slot open.
+        const picked = choices[id];
+        if (picked && list.includes(picked) && !nodes.has(picked) && !req.ruleOnly) {
+          const sourceTerm = req.slotTerms?.[i];
+          if (sourceTerm) slotFloor.set(picked, { term: termIndex(sourceTerm), fromSource: !req.slotTermsComputed });
+          addNode({
+            id: picked,
+            kind: 'course',
+            code: picked,
+            title: title(picked),
+            term: sourceTerm ?? '1A',
+            termComputed: true,
+            origin: 'plan',
+            reqId: req.id,
+            group: req.group,
+            fills: { ...info, slotId: id },
+          });
+          continue;
+        }
         addNode({
-          id: `slot:${req.id}:${i}`,
+          id,
           kind: 'slot',
           title: req.title,
           term: req.slotTerms?.[i] ?? '1A',
@@ -199,7 +238,7 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
           origin: 'plan',
           reqId: req.id,
           group: req.group,
-          slot: { reqId: req.id, index: i, count: req.count, title: req.title, rule: req.rule, options: req.ruleOnly ? [] : list },
+          slot: info,
         });
       }
     }
@@ -362,7 +401,13 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
         earliest = Math.max(earliest, e.kind === 'coreq' ? t : t + 1);
       }
       visiting.delete(id);
-      if (n.termComputed && n.kind === 'course') n.term = termAt(Math.max(earliest, floorOf(n.code!)));
+      if (n.termComputed && n.kind === 'course') {
+        // A picked course stays in its slot's term unless its prerequisites push it later.
+        const sf = slotFloor.get(id);
+        const t = Math.max(earliest, sf ? sf.term : floorOf(n.code!));
+        n.term = termAt(t);
+        if (sf && sf.fromSource && t === sf.term) n.termComputed = false;
+      }
       done.add(id);
       return termIndex(n.term);
     };

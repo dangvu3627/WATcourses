@@ -12,7 +12,12 @@ a specialization and your current term to see:
   unlocks (blue). The side panel lists the chain in term order, unlocks, corequisites,
   antirequisites, grade minimums, the Calendar's raw text and how many courses are left.
 
-Every setting (program, specialization, term, view, selected course, "one of" picks) is stored in
+- **Picking a course for a slot**: choose a course from a dashed "Choose 1" slot, using the card's
+  dropdown or the side panel. The course replaces the slot on the path and in the graph, with its
+  prerequisites and its term, and is traced like any other course. A course picked for one slot
+  is not offered in the others. "Clear pick" reopens the slot.
+
+Every setting (program, specialization, term, view, selected course, "one of" and slot picks) is stored in
 the URL, so you can share a view as a link.
 
 > This is a planning view, not a degree audit. The Undergraduate Calendar and CS advisors decide

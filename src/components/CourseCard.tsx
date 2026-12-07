@@ -1,4 +1,4 @@
-import type { GraphNode, Status } from '../lib/graph';
+import type { GraphNode, SlotInfo, Status } from '../lib/graph';
 import type { Role } from '../model';
 import { catalog } from '../data';
 
@@ -21,7 +21,13 @@ export function BadgeView({ badge }: { badge: Badge }) {
   return <span className={`badge ${badge.tone === 'plain' ? '' : badge.tone}`}>{badge.text}</span>;
 }
 
+/** Options a slot can still take: its own pick plus anything not already on the path. */
+export function openOptions(slot: SlotInfo, current: string | undefined, onPath: (code: string) => boolean): string[] {
+  return slot.options.filter((o) => o === current || !onPath(o));
+}
+
 interface Props {
+  onPath: (code: string) => boolean;
   node: GraphNode;
   role: Role;
   status: Status;
@@ -31,12 +37,15 @@ interface Props {
 }
 
 /** A course or slot on the degree path. A course with alternatives carries a dropdown. */
-export function PathCard({ node, role, status, nextTerm, onSelect, onChoose }: Props) {
+export function PathCard({ node, role, status, nextTerm, onSelect, onChoose, onPath }: Props) {
   const badges: Badge[] = [];
   const b = roleBadge(role, status, nextTerm);
   if (b) badges.push(b);
   if (node.restrictedNote && role !== 'sel') badges.push({ text: 'Restricted in Calendar', tone: 'warn' });
   if (node.origin === 'prereq' && role === 'none') badges.push({ text: 'Prerequisite', tone: 'plain' });
+  if (node.fills && role === 'none') badges.push({ text: 'Your pick', tone: 'plain' });
+  const slotInfo = node.slot ?? node.fills;
+  const slotKey = node.fills?.slotId ?? node.id;
 
   const isSlot = node.kind === 'slot';
   const label = isSlot ? node.title : node.code;
@@ -45,7 +54,7 @@ export function PathCard({ node, role, status, nextTerm, onSelect, onChoose }: P
     : node.title;
 
   return (
-    <div className={`card role-${role}${isSlot ? ' slot' : ''}`}>
+    <div className={`card role-${role}${isSlot ? ' slot' : ''}${node.fills ? ' picked' : ''}`}>
       <button
         type="button"
         className="card-hit"
@@ -54,7 +63,20 @@ export function PathCard({ node, role, status, nextTerm, onSelect, onChoose }: P
         onClick={() => onSelect(node.id)}
       />
       <div className="card-body">
-        {node.choice ? (
+        {slotInfo && slotInfo.options.length > 0 ? (
+          <select
+            aria-label={`Pick a course for ${slotInfo.title}`}
+            value={node.fills ? node.code : ''}
+            onChange={(e) => onChoose(slotKey, e.target.value)}
+          >
+            <option value="">{node.fills ? 'Clear pick' : 'Choose 1'}</option>
+            {openOptions(slotInfo, node.code, onPath).map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        ) : node.choice ? (
           <select
             aria-label={`Choose a course for ${node.group}`}
             value={node.choice.chosen}
@@ -71,6 +93,7 @@ export function PathCard({ node, role, status, nextTerm, onSelect, onChoose }: P
         )}
         <span className="card-title">{isSlot ? node.title : title}</span>
         {isSlot && <span className="card-title">{title}</span>}
+        {node.fills && <span className="card-title card-sub">{node.fills.title}</span>}
         {badges.length > 0 && (
           <span className="badges">
             {badges.map((x) => (
