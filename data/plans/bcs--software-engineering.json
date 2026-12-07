@@ -1,0 +1,470 @@
+{
+  "id": "bcs--software-engineering",
+  "program": "bcs",
+  "programTitle": "Bachelor of Computer Science",
+  "specialization": "software-engineering",
+  "specializationTitle": "Software Engineering",
+  "calendarYear": "2026-27",
+  "sources": [
+    {
+      "title": "Calendar 2026–27: Computer Science (BCS – Honours)",
+      "url": "https://uwaterloo.ca/academic-calendar/undergraduate-studies/catalog#/programs/view/67cb0e1ad8d48c4e8a4fdf6c"
+    },
+    {
+      "title": "Calendar 2026–27: Bachelor of Computer Science degree requirements",
+      "url": "https://uwaterloo.ca/academic-calendar/undergraduate-studies/catalog#/programs/view/698b855095bbe0c335e74e4d"
+    },
+    {
+      "title": "CS school: suggested course sequence 2022–23, BCS",
+      "url": "https://uwaterloo.ca/computer-science/sites/default/files/uploads/documents/scs-2022-2023-bcs.pdf"
+    },
+    {
+      "title": "Calendar 2026–27: Software Engineering Specialization",
+      "url": "https://uwaterloo.ca/academic-calendar/undergraduate-studies/catalog#/programs/view/69973b335e731ab599536efb"
+    },
+    {
+      "title": "CS school checklist: 2026–present BCS + Software Engineering",
+      "url": "https://cs.uwaterloo.ca/sites/default/files/uploads/documents/2026-present-bcs-se1.pdf"
+    }
+  ],
+  "notes": [
+    "Graduates of this specialization do not qualify for the professional engineering designation.",
+    "No more than one of CS 453 or CS 459 may count."
+  ],
+  "memberships": [
+    "H-Computer Science (BCS)",
+    "CS-Software Engineering Specialization"
+  ],
+  "requirements": [
+    {
+      "id": "cs-1",
+      "kind": "oneOf",
+      "options": [
+        "CS 115",
+        "CS 135",
+        "CS 145"
+      ],
+      "default": "CS 135",
+      "defaultReason": "Calendar, Bachelor of Mathematics degree requirements (List A note): \"Students majoring in Computer Science normally start in CS135.\" The CS school's suggested sequences also begin with CS 135.",
+      "group": "BCS core",
+      "suggestedTerm": "1A"
+    },
+    {
+      "id": "cs-2",
+      "kind": "oneOf",
+      "options": [
+        "CS 136",
+        "CS 146"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "1B"
+    },
+    {
+      "id": "cs-136l",
+      "kind": "course",
+      "course": "CS 136L",
+      "group": "BCS core",
+      "suggestedTerm": "1B"
+    },
+    {
+      "id": "cs-245",
+      "kind": "oneOf",
+      "options": [
+        "CS 245",
+        "CS 245E"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2A"
+    },
+    {
+      "id": "cs-246",
+      "kind": "oneOf",
+      "options": [
+        "CS 246",
+        "CS 246E"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2A"
+    },
+    {
+      "id": "cs-240",
+      "kind": "oneOf",
+      "options": [
+        "CS 240",
+        "CS 240E"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2B"
+    },
+    {
+      "id": "cs-241",
+      "kind": "oneOf",
+      "options": [
+        "CS 241",
+        "CS 241E"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2B"
+    },
+    {
+      "id": "cs-251",
+      "kind": "oneOf",
+      "options": [
+        "CS 251",
+        "CS 251E"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2B"
+    },
+    {
+      "id": "cs-341",
+      "kind": "course",
+      "course": "CS 341",
+      "group": "BCS core",
+      "suggestedTerm": "3A"
+    },
+    {
+      "id": "cs-350",
+      "kind": "course",
+      "course": "CS 350",
+      "group": "BCS core",
+      "suggestedTerm": "3A"
+    },
+    {
+      "id": "math-135",
+      "kind": "oneOf",
+      "options": [
+        "MATH 135",
+        "MATH 145"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "1A"
+    },
+    {
+      "id": "math-137",
+      "kind": "oneOf",
+      "options": [
+        "MATH 127",
+        "MATH 137",
+        "MATH 147"
+      ],
+      "default": "MATH 137",
+      "defaultReason": "The CS checklists and suggested course sequences place MATH 137/138 in 1A/1B; MATH 127/128 are the calculus courses for the Faculty of Science. See OPEN_QUESTIONS.md.",
+      "group": "BCS core",
+      "suggestedTerm": "1A"
+    },
+    {
+      "id": "math-136",
+      "kind": "oneOf",
+      "options": [
+        "MATH 136",
+        "MATH 146"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "1B"
+    },
+    {
+      "id": "math-138",
+      "kind": "oneOf",
+      "options": [
+        "MATH 128",
+        "MATH 138",
+        "MATH 148"
+      ],
+      "default": "MATH 138",
+      "defaultReason": "The CS checklists and suggested course sequences place MATH 137/138 in 1A/1B; MATH 127/128 are the calculus courses for the Faculty of Science. See OPEN_QUESTIONS.md.",
+      "group": "BCS core",
+      "suggestedTerm": "1B"
+    },
+    {
+      "id": "stat-230",
+      "kind": "oneOf",
+      "options": [
+        "STAT 230",
+        "STAT 240"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2A"
+    },
+    {
+      "id": "math-239",
+      "kind": "oneOf",
+      "options": [
+        "MATH 239",
+        "MATH 249"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "2B"
+    },
+    {
+      "id": "stat-231",
+      "kind": "oneOf",
+      "options": [
+        "STAT 231",
+        "STAT 241"
+      ],
+      "group": "BCS core",
+      "suggestedTerm": "3A"
+    },
+    {
+      "id": "cs-upper-1",
+      "kind": "pool",
+      "count": 3,
+      "ranges": [
+        {
+          "subject": "CS",
+          "from": 340,
+          "to": 398
+        },
+        {
+          "subject": "CS",
+          "from": 440,
+          "to": 489
+        }
+      ],
+      "title": "CS 340–398 or 440–489",
+      "rule": "3 courses from CS 340–398 or CS 440–489.",
+      "group": "Upper-year CS",
+      "electiveGroup": "upper-cs",
+      "slotTerms": [
+        "3B",
+        "3B",
+        "4A"
+      ],
+      "slotTermsComputed": true,
+      "note": "The suggested sequence places two CS 3xx/4xx courses in 3B; the rest of 4A/4B is \"courses to complete degree requirements\", so the 4A slot is placed by this app."
+    },
+    {
+      "id": "cs-upper-2",
+      "kind": "pool",
+      "count": 2,
+      "ranges": [
+        {
+          "subject": "CS",
+          "from": 440,
+          "to": 489
+        }
+      ],
+      "title": "CS 440–489",
+      "rule": "2 more courses from CS 440–489.",
+      "group": "Upper-year CS",
+      "electiveGroup": "upper-cs",
+      "slotTerms": [
+        "4A",
+        "4B"
+      ],
+      "slotTermsComputed": true
+    },
+    {
+      "id": "cs-upper-3",
+      "kind": "pool",
+      "count": 1,
+      "ranges": [
+        {
+          "subject": "CS",
+          "from": 440,
+          "to": 498
+        }
+      ],
+      "courses": [
+        "CO 487",
+        "CS 499T",
+        "STAT 440"
+      ],
+      "title": "CS 440–498, CS 499T, CO 487 or STAT 440",
+      "rule": "1 course from CS 440–498, CS 499T, CO 487 or STAT 440 (or a CS 600/700-level course with permission).",
+      "group": "Upper-year CS",
+      "electiveGroup": "upper-cs",
+      "slotTerms": [
+        "4B"
+      ],
+      "slotTermsComputed": true
+    },
+    {
+      "id": "comm-1",
+      "kind": "pool",
+      "count": 1,
+      "courses": [
+        "COMMST 100",
+        "COMMST 223",
+        "EMLS 101",
+        "EMLS 102",
+        "EMLS 129",
+        "ENGL 109",
+        "ENGL 129"
+      ],
+      "title": "Communication List 1",
+      "rule": "One List 1 course with at least 60%, taken in your first term and before 2A.",
+      "group": "Communication",
+      "electiveGroup": "communication",
+      "slotTerms": [
+        "1A"
+      ]
+    },
+    {
+      "id": "comm-2",
+      "kind": "pool",
+      "count": 1,
+      "courses": [
+        "COMMST 100",
+        "COMMST 223",
+        "EMLS 101",
+        "EMLS 102",
+        "EMLS 129",
+        "ENGL 109",
+        "ENGL 129",
+        "COMMST 225",
+        "COMMST 227",
+        "COMMST 228",
+        "EMLS 103",
+        "EMLS 104",
+        "EMLS 110",
+        "ENGL 101B",
+        "ENGL 108B",
+        "ENGL 108D",
+        "ENGL 119",
+        "ENGL 208B",
+        "ENGL 209",
+        "ENGL 210E",
+        "ENGL 210F",
+        "ENGL 378"
+      ],
+      "title": "Communication List 1 or 2",
+      "rule": "A second course from List 1 or List 2.",
+      "group": "Communication",
+      "electiveGroup": "communication",
+      "slotTerms": [
+        "1B"
+      ]
+    },
+    {
+      "id": "breadth-arts",
+      "kind": "pool",
+      "count": 2,
+      "ruleOnly": true,
+      "title": "Arts, or BET, BUS, COMM, STV",
+      "rule": "1.0 unit (2 courses) from the Faculty of Arts, or with subject code BET, BUS, COMM or STV.",
+      "group": "Breadth",
+      "electiveGroup": "breadth"
+    },
+    {
+      "id": "breadth-science",
+      "kind": "pool",
+      "count": 2,
+      "ruleOnly": true,
+      "title": "Environment, Health or Science",
+      "rule": "1.0 unit (2 courses) from the Faculties of Environment, Health or Science.",
+      "group": "Breadth",
+      "electiveGroup": "breadth"
+    },
+    {
+      "id": "breadth-either",
+      "kind": "pool",
+      "count": 4,
+      "ruleOnly": true,
+      "title": "Either of the above",
+      "rule": "2.0 more units (4 courses) from either list. Of the 4.0 elective units, at least 1.0 must be at the 200 level or higher; a course used for the communication requirement or cross-listed with a math course cannot count.",
+      "group": "Breadth",
+      "electiveGroup": "breadth"
+    },
+    {
+      "id": "se-society",
+      "kind": "pool",
+      "count": 1,
+      "courses": [
+        "BET 360",
+        "BET 420",
+        "CS 492",
+        "ENVS 205",
+        "GEOG 207",
+        "GEOG 306",
+        "GSJ 205",
+        "MSE 422",
+        "MSE 442",
+        "PACS 315",
+        "SCI 205",
+        "SOC 232",
+        "SOC 324",
+        "STV 202",
+        "STV 205",
+        "STV 306"
+      ],
+      "title": "Technology and society",
+      "rule": "1 of these.",
+      "group": "Specialization",
+      "electiveGroup": "specialization",
+      "onPath": true
+    },
+    {
+      "id": "se-3xx",
+      "kind": "pool",
+      "count": 2,
+      "courses": [
+        "CS 343",
+        "CS 346",
+        "CS 348",
+        "CS 349"
+      ],
+      "title": "Software development",
+      "rule": "2 of these 4.",
+      "group": "Specialization",
+      "electiveGroup": "specialization",
+      "onPath": true
+    },
+    {
+      "id": "se-4xx",
+      "kind": "pool",
+      "count": 2,
+      "courses": [
+        "CS 442",
+        "CS 444",
+        "CS 448",
+        "CS 449",
+        "CS 450",
+        "CS 451",
+        "CS 452",
+        "CS 453",
+        "CS 454",
+        "CS 456",
+        "CS 457",
+        "CS 459",
+        "CS 480",
+        "CS 484",
+        "CS 486",
+        "CS 488"
+      ],
+      "title": "Systems and applications",
+      "rule": "2 of these.",
+      "group": "Specialization",
+      "electiveGroup": "specialization",
+      "onPath": true
+    },
+    {
+      "id": "se-445",
+      "kind": "oneOf",
+      "options": [
+        "CS 445",
+        "ECE 451"
+      ],
+      "group": "Specialization"
+    },
+    {
+      "id": "se-446",
+      "kind": "oneOf",
+      "options": [
+        "CS 446",
+        "ECE 452"
+      ],
+      "group": "Specialization"
+    },
+    {
+      "id": "se-447",
+      "kind": "oneOf",
+      "options": [
+        "CS 447",
+        "ECE 453"
+      ],
+      "group": "Specialization"
+    }
+  ]
+}

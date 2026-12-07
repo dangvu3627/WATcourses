@@ -85,6 +85,13 @@ function parseItem(li: HTMLElement, field: CalendarField): ReqNode {
   if (!sub) return { kind: 'raw', text: headerText || clean(li.text) };
   const items = parseList(sub, field);
   if (/^complete all of the following/i.test(headerText)) return { kind: 'all', items };
+  // Conditional groups: "The following prerequisites are applicable to students enrolled in a
+  // Faculty of Mathematics program". Keep them when the condition covers Math/CS students;
+  // otherwise record the condition as text, since it does not apply to this app's students.
+  const cond = /(?:applicable to|only for|is for)\s+(?:students\s+)?(?:enrolled\s+in\s+|in\s+(?:the\s+)?)?(.*?)(?:\s+only)?[:.]?$/i.exec(headerText);
+  if (cond) {
+    return /math|computer science/i.test(cond[1]) ? { kind: 'all', items } : { kind: 'external', text: headerText };
+  }
   const n = /^complete (\d+) of the following/i.exec(headerText);
   if (n) return { kind: 'oneOf', items, count: Number(n[1]) };
   return { kind: 'raw', text: headerText };
@@ -159,11 +166,13 @@ function parseLeaf(li: HTMLElement, field: CalendarField): ReqNode {
     if (codes.length) return { kind: 'all', items: courses(codes) };
     if (afterColon) return { kind: 'external', text: afterColon };
   }
-  if ((m = /^must have completed at least (\d+) of the following/i.exec(lead))) {
+  if (/^must have completed:/i.test(full) && codes.length === 0 && afterColon) return { kind: 'external', text: afterColon };
+  if ((m = /^must have completed (?:at least )?(\d+) of the following/i.exec(lead))) {
     const n = Number(m[1]);
     if (codes.length) return { kind: 'oneOf', items: courses(codes), count: n };
     if (afterColon) {
-      return { kind: 'oneOf', items: afterColon.split(/,\s*/).map((t) => ({ kind: 'external', text: t })), count: n };
+      const parts = afterColon.split(/,\s*|\s+or\s+/).filter(Boolean);
+      return simplify({ kind: 'oneOf', items: parts.map((t) => ({ kind: 'external', text: t })), count: n });
     }
   }
   if ((m = /^earned a minimum grade of (\d+)% in (?:each of the following|the following)/i.exec(lead)) && codes.length) {
@@ -174,8 +183,22 @@ function parseLeaf(li: HTMLElement, field: CalendarField): ReqNode {
   }
 
   // Level
-  if ((m = /^students must be in level (\d[AB]) or higher/i.exec(full))) {
-    return { kind: 'level', level: m[1].toUpperCase(), text: `Level at least ${m[1].toUpperCase()}` };
+  if ((m = /^students must be in level (\d[AB])( or higher)?/i.exec(full))) {
+    const level = m[1].toUpperCase();
+    return { kind: 'level', level, text: m[2] ? `Level at least ${level}` : `Level ${level}` };
+  }
+
+  // Requirements that are not specific courses
+  if (/^earned at least [\d.]+ units? from\b/i.test(full)) return { kind: 'external', text: full };
+  if (/^obtained all of the following milestones/i.test(full)) return { kind: 'external', text: full };
+  // Scope notes that qualify their sibling rules, e.g. "The following prerequisites are applicable
+  // to students enrolled in a Faculty of Mathematics program".
+  if (codes.length === 0 && /\b(applicable to|only for|is for)\b.*\bstudents?\b|\bstudents only\b/i.test(full)) {
+    return { kind: 'external', text: full };
+  }
+  if (/^corequisite \(see below\)$/i.test(full)) return { kind: 'external', text: 'Corequisite (see corequisites)' };
+  if (/^(4U|OAC|grade 12)\b/i.test(full) && codes.length === 0) {
+    return simplify({ kind: 'oneOf', items: full.split(/\s+or\s+|,\s*/).map((t) => ({ kind: 'external', text: t })) });
   }
 
   // Program restrictions

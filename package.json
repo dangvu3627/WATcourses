@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b --noEmit",
     "data:fetch": "tsx scripts/fetch.ts",
-    "data:build": "tsx scripts/build.ts"
+    "data:build": "tsx scripts/build.ts",
+    "data:plans": "tsx scripts/compose-plans.ts"
   },
   "dependencies": {
     "@xyflow/react": "^13.0.3",

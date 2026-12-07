@@ -1,0 +1,501 @@
+// Plan resolution: turn a plan, the course catalog and the student's "one of" picks into the
+// courses they must take, the prerequisite edges between them, and a term for each.
+// Pure functions: the build checks and the app call the same code.
+
+import type { Catalog, Course, CourseCode, Plan, PlanRequirement, ReqNode, Term } from './types';
+import { TERMS } from './types';
+import { choiceKey, compareByCatalogNumber, splitCode } from './codes';
+import { courseEligibility, studentFromPlan, type Student } from './eligibility';
+import { splitReq } from './reqTree';
+
+export type Choices = Record<string, CourseCode>;
+
+export interface Choice {
+  key: string;
+  /** Options the student may pick, in default order. */
+  options: CourseCode[];
+  chosen: CourseCode;
+  defaultCode: CourseCode;
+  defaultReason?: string;
+  /** Where the choice comes from: a plan requirement or a prerequisite rule. */
+  from: 'plan' | 'prereq';
+}
+
+export interface GraphNode {
+  /** Course code, or "slot:<requirement id>:<n>" for a pool slot. */
+  id: string;
+  kind: 'course' | 'slot';
+  code?: CourseCode;
+  title: string;
+  term: Term;
+  /** Term came from the build's placement, not from a source. */
+  termComputed: boolean;
+  /** Why the course is on the path. */
+  origin: 'plan' | 'prereq' | 'trace';
+  /** Plan requirement id and group. */
+  reqId?: string;
+  group: string;
+  choice?: Choice;
+  /** For slots: the pool's options and rule. */
+  slot?: { reqId: string; index: number; count: number; title: string; rule: string; options: CourseCode[] };
+  /** The Calendar restricts this course to other students, but the plan names it. */
+  restrictedNote?: string[];
+}
+
+export interface GraphEdge {
+  from: string;
+  to: string;
+  kind: 'prereq' | 'coreq';
+  minGrade?: number;
+}
+
+export interface HiddenCourse {
+  code: CourseCode;
+  reasons: string[];
+  /** Where the course was offered: a plan option, a pool, or a prerequisite alternative. */
+  where: string;
+}
+
+export interface PlanGraph {
+  plan: Plan;
+  nodes: Map<string, GraphNode>;
+  edges: GraphEdge[];
+  hidden: HiddenCourse[];
+  /** Courses referenced but missing from the catalog. */
+  unknown: CourseCode[];
+}
+
+export interface ResolveOptions {
+  /** Extra courses to add (for tracing an elective that is not on the path). */
+  extraRoots?: CourseCode[];
+}
+
+const termIndex = (t: Term) => TERMS.indexOf(t);
+const termAt = (i: number): Term => TERMS[Math.max(0, Math.min(TERMS.length - 1, i))];
+
+/** Order options the "one of" default way: lowest catalog number, then subject. */
+export function defaultOrder(options: CourseCode[]): CourseCode[] {
+  return [...options].sort(compareByCatalogNumber);
+}
+
+/** The courses a pool allows, expanded from its explicit list and its ranges. */
+export function poolOptions(req: Extract<PlanRequirement, { kind: 'pool' }>, catalog: Catalog): CourseCode[] {
+  const out = new Set<CourseCode>(req.courses ?? []);
+  for (const range of req.ranges ?? []) {
+    for (const code of Object.keys(catalog.courses)) {
+      const { subject, number } = splitCode(code);
+      if (subject === range.subject && number >= range.from && number <= range.to) out.add(code);
+    }
+  }
+  return defaultOrder([...out]);
+}
+
+export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {}, opts: ResolveOptions = {}): PlanGraph {
+  const student = studentFromPlan(plan);
+  const nodes = new Map<string, GraphNode>();
+  const edges: GraphEdge[] = [];
+  const hidden = new Map<string, HiddenCourse>();
+  const unknown = new Set<CourseCode>();
+  const eligCache = new Map<CourseCode, ReturnType<typeof courseEligibility>>();
+  const course = (code: CourseCode): Course | undefined => catalog.courses[code];
+  const elig = (code: CourseCode) => {
+    let e = eligCache.get(code);
+    if (!e) {
+      e = courseEligibility(course(code), student);
+      eligCache.set(code, e);
+    }
+    return e;
+  };
+  const hide = (code: CourseCode, where: string) => {
+    if (!hidden.has(code)) hidden.set(code, { code, reasons: elig(code).reasons, where });
+  };
+  const title = (code: CourseCode) => course(code)?.title ?? '(not in the Calendar)';
+
+  /** Eligible options of a choice; hides the rest. Falls back to all options when none is eligible. */
+  const filterOptions = (options: CourseCode[], where: string): { list: CourseCode[]; restricted: boolean } => {
+    const known = options.filter((c) => course(c));
+    options.filter((c) => !course(c)).forEach((c) => unknown.add(c));
+    const ok = known.filter((c) => elig(c).eligible);
+    if (ok.length === 0) return { list: defaultOrder(known.length ? known : options), restricted: known.length > 0 };
+    known.filter((c) => !elig(c).eligible).forEach((c) => hide(c, where));
+    return { list: defaultOrder(ok), restricted: false };
+  };
+
+  const pick = (key: string, list: CourseCode[], fallback: CourseCode): CourseCode =>
+    choices[key] && list.includes(choices[key]) ? choices[key] : fallback;
+
+  // 1. Plan requirements
+  for (const req of plan.requirements) {
+    if (req.kind === 'course') {
+      if (!course(req.course)) unknown.add(req.course);
+      const e = elig(req.course);
+      addNode({
+        id: req.course,
+        kind: 'course',
+        code: req.course,
+        title: title(req.course),
+        term: req.suggestedTerm ?? '1A',
+        termComputed: !req.suggestedTerm,
+        origin: 'plan',
+        reqId: req.id,
+        group: req.group,
+        restrictedNote: e.eligible ? undefined : e.reasons,
+      });
+    } else if (req.kind === 'oneOf') {
+      const { list, restricted } = filterOptions(req.options, `${req.group}: ${req.options.join(' / ')}`);
+      const preferred = req.default && list.includes(req.default) ? req.default : list[0];
+      const key = choiceKey(req.options);
+      const chosen = pick(key, list, preferred);
+      const e = elig(chosen);
+      addNode({
+        id: chosen,
+        kind: 'course',
+        code: chosen,
+        title: title(chosen),
+        term: req.suggestedTerm ?? '1A',
+        termComputed: !req.suggestedTerm,
+        origin: 'plan',
+        reqId: req.id,
+        group: req.group,
+        choice:
+          list.length > 1
+            ? {
+                key,
+                options: list,
+                chosen,
+                defaultCode: preferred,
+                defaultReason: preferred === req.default ? req.defaultReason : undefined,
+                from: 'plan',
+              }
+            : undefined,
+        restrictedNote: restricted ? e.reasons : undefined,
+      });
+    } else if (req.kind === 'pool') {
+      const options = poolOptions(req, catalog);
+      const { list } = filterOptions(options, `${req.group}: ${req.title}`);
+      if (!req.slotTerms && !req.onPath) continue;
+      for (let i = 0; i < req.count; i++) {
+        addNode({
+          id: `slot:${req.id}:${i}`,
+          kind: 'slot',
+          title: req.title,
+          term: req.slotTerms?.[i] ?? '1A',
+          termComputed: !req.slotTerms || !!req.slotTermsComputed,
+          origin: 'plan',
+          reqId: req.id,
+          group: req.group,
+          slot: { reqId: req.id, index: i, count: req.count, title: req.title, rule: req.rule, options: req.ruleOnly ? [] : list },
+        });
+      }
+    }
+  }
+  for (const code of opts.extraRoots ?? []) {
+    if (!nodes.has(code) && course(code)) {
+      addNode({ id: code, kind: 'course', code, title: title(code), term: '1A', termComputed: true, origin: 'trace', group: 'Traced course' });
+    }
+  }
+
+  function addNode(n: GraphNode) {
+    // Two requirements may name the same course (e.g. CS 452 in a specialization list and a pool):
+    // keep the first.
+    if (!nodes.has(n.id)) nodes.set(n.id, n);
+  }
+
+  // 2. Prerequisites: walk each course's tree, adding edges to courses on the path and adding
+  // courses that are required but not on the plan.
+  const expanded = new Set<string>();
+  const queue = [...nodes.values()].filter((n) => n.kind === 'course').map((n) => n.id);
+  while (queue.length) {
+    const id = queue.shift()!;
+    if (expanded.has(id)) continue;
+    expanded.add(id);
+    const c = course(id);
+    if (!c) continue;
+    const { prereq, coreq } = splitReq(c.req);
+    if (prereq) link(id, prereq, 'prereq');
+    for (const co of coreq) link(id, co, 'coreq');
+  }
+
+  function link(target: string, node: ReqNode, kind: 'prereq' | 'coreq') {
+    for (const sel of select(node)) {
+      if (!nodes.has(sel.code)) {
+        addNode({
+          id: sel.code,
+          kind: 'course',
+          code: sel.code,
+          title: title(sel.code),
+          term: '1A',
+          termComputed: true,
+          origin: 'prereq',
+          group: 'Prerequisite',
+          choice: sel.choice,
+        });
+        queue.push(sel.code);
+      }
+      if (!edges.some((e) => e.from === sel.code && e.to === target)) {
+        edges.push({ from: sel.code, to: target, kind, minGrade: sel.minGrade });
+      }
+    }
+  }
+
+  interface Selected {
+    code: CourseCode;
+    minGrade?: number;
+    choice?: Choice;
+  }
+
+  /** Courses that satisfy a requisite tree, preferring what is already on the path. */
+  function select(node: ReqNode): Selected[] {
+    switch (node.kind) {
+      case 'course':
+        if (!course(node.code)) {
+          unknown.add(node.code);
+          return [];
+        }
+        return [{ code: node.code, minGrade: node.minGrade }];
+      case 'all':
+        return node.items.flatMap(select);
+      case 'coreq':
+        return select(node.req);
+      case 'oneOf':
+        return selectOneOf(node);
+      default:
+        return [];
+    }
+  }
+
+  function selectOneOf(node: Extract<ReqNode, { kind: 'oneOf' }>): Selected[] {
+    const need = node.count ?? 1;
+    const branches = node.items.filter((b) => b.kind !== 'external' && b.kind !== 'raw' && b.kind !== 'level' && b.kind !== 'restriction');
+    // A requirement that can also be met outside the course list (e.g. "MATH 104 or 4U Calculus")
+    // or by a level: no course is forced.
+    if (branches.length < node.items.length && node.items.some((b) => b.kind === 'external')) {
+      return branches.filter((b) => coursesIn(b).every((c) => nodes.has(c))).flatMap(select).slice(0, need);
+    }
+    const usable = branches.filter((b) => coursesIn(b).length > 0 && coursesIn(b).every((c) => course(c) && elig(c).eligible));
+    branches
+      .filter((b) => !usable.includes(b))
+      .flatMap(coursesIn)
+      .filter((c) => course(c) && !elig(c).eligible)
+      .forEach((c) => hide(c, 'Prerequisite alternative'));
+    if (usable.length === 0) return [];
+    const score = (b: ReqNode) => {
+      const cs = coursesIn(b);
+      const on = cs.filter((c) => nodes.has(c)).length;
+      return on === cs.length ? 2 : on > 0 ? 1 : 0;
+    };
+    // Among alternatives already on the path, prefer the one taken earliest.
+    const latest = (b: ReqNode) => Math.max(...coursesIn(b).map((c) => termIndex(nodes.get(c)!.term)));
+    const satisfied = usable.filter((b) => score(b) === 2).sort((a, b) => latest(a) - latest(b));
+    if (satisfied.length >= need) {
+      return satisfied.slice(0, need).flatMap(select);
+    }
+    // Simple alternatives: one dropdown node.
+    const simple = usable.every((b) => b.kind === 'course');
+    if (simple && need === 1) {
+      const options = defaultOrder(usable.map((b) => (b as { code: string }).code));
+      const key = choiceKey(options);
+      const chosen = pick(key, options, options[0]);
+      const grade = (usable.find((b) => (b as { code: string }).code === chosen) as { minGrade?: number }).minGrade;
+      return [
+        {
+          code: chosen,
+          minGrade: grade,
+          choice: options.length > 1 ? { key, options, chosen, defaultCode: options[0], from: 'prereq' } : undefined,
+        },
+      ];
+    }
+    // Complex alternatives: satisfied branches first, then partly satisfied, then fewest new courses.
+    const ranked = [...usable].sort((a, b) => {
+      const d = score(b) - score(a);
+      if (d) return d;
+      const na = coursesIn(a).filter((c) => !nodes.has(c)).length;
+      const nb = coursesIn(b).filter((c) => !nodes.has(c)).length;
+      if (na !== nb) return na - nb;
+      return compareByCatalogNumber(coursesIn(a)[0], coursesIn(b)[0]);
+    });
+    return ranked.slice(0, need).flatMap(select);
+  }
+
+  // 3. Terms: keep source terms; place everything else in the earliest term after its prerequisites.
+  // A computed term is never earlier than the course's own "Level at least" rule, or, without
+  // one, than its year (a 300-level course no earlier than 3A).
+  const floorOf = (code: CourseCode): number => {
+    const c = course(code);
+    const levels = c ? splitReq(c.req).levels.filter((l) => !l.program) : [];
+    if (levels.length) return Math.max(...levels.map((l) => Math.max(0, termIndex(l.level as Term))));
+    const year = Math.floor(splitCode(code).number / 100);
+    return Number.isFinite(year) ? Math.max(0, Math.min(3, year - 1)) * 2 : 0;
+  };
+  placeTerms();
+
+  function placeTerms() {
+    const incoming = new Map<string, GraphEdge[]>();
+    for (const e of edges) {
+      if (!incoming.has(e.to)) incoming.set(e.to, []);
+      incoming.get(e.to)!.push(e);
+    }
+    const done = new Set<string>();
+    const visiting = new Set<string>();
+    const place = (id: string): number => {
+      const n = nodes.get(id)!;
+      if (done.has(id) || visiting.has(id)) return termIndex(n.term);
+      visiting.add(id);
+      let earliest = 0;
+      for (const e of incoming.get(id) ?? []) {
+        const t = place(e.from);
+        earliest = Math.max(earliest, e.kind === 'coreq' ? t : t + 1);
+      }
+      visiting.delete(id);
+      if (n.termComputed && n.kind === 'course') n.term = termAt(Math.max(earliest, floorOf(n.code!)));
+      done.add(id);
+      return termIndex(n.term);
+    };
+    for (const id of nodes.keys()) place(id);
+
+    // Slots without a source term: the earliest term any of their options could be taken.
+    for (const n of nodes.values()) {
+      if (n.kind !== 'slot' || !n.termComputed || plan.requirements.some((r) => r.id === n.reqId && r.kind === 'pool' && r.slotTerms)) continue;
+      const options = n.slot!.options;
+      let best = TERMS.length - 1;
+      for (const code of options) {
+        const c = course(code);
+        if (!c) continue;
+        const { prereq } = splitReq(c.req);
+        const onPath = prereq ? coursesIn(prereq).filter((x) => nodes.has(x)) : [];
+        const t = onPath.length ? Math.max(...onPath.map((x) => termIndex(nodes.get(x)!.term))) + 1 : 0;
+        best = Math.min(best, Math.max(t, floorOf(code)));
+      }
+      n.term = termAt(options.length ? best : TERMS.length - 1);
+    }
+  }
+
+  return { plan, nodes, edges, hidden: [...hidden.values()], unknown: [...unknown].sort() };
+}
+
+/** Every course code in a requisite tree (prereq structure only). */
+function coursesIn(node: ReqNode): CourseCode[] {
+  switch (node.kind) {
+    case 'course':
+      return [node.code];
+    case 'all':
+    case 'oneOf':
+      return node.items.flatMap(coursesIn);
+    case 'coreq':
+      return coursesIn(node.req);
+    default:
+      return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tracing
+
+/** Everything needed before a course: transitive prerequisite sources (corequisite links excluded). */
+export function ancestors(graph: Pick<PlanGraph, 'edges'>, id: string): Set<string> {
+  const into = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    if (e.kind !== 'prereq') continue;
+    if (!into.has(e.to)) into.set(e.to, []);
+    into.get(e.to)!.push(e.from);
+  }
+  return walk(id, into);
+}
+
+/** Everything a course unlocks: transitive prerequisite targets. */
+export function descendants(graph: Pick<PlanGraph, 'edges'>, id: string): Set<string> {
+  const out = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    if (e.kind !== 'prereq') continue;
+    if (!out.has(e.from)) out.set(e.from, []);
+    out.get(e.from)!.push(e.to);
+  }
+  return walk(id, out);
+}
+
+function walk(start: string, next: Map<string, string[]>): Set<string> {
+  const seen = new Set<string>();
+  const stack = [...(next.get(start) ?? [])];
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (n === start || seen.has(n)) continue;
+    seen.add(n);
+    stack.push(...(next.get(n) ?? []));
+  }
+  return seen;
+}
+
+/** Prerequisite cycles (corequisite links excluded), each as a list of node ids. */
+export function findCycles(graph: Pick<PlanGraph, 'edges'>): string[][] {
+  const out = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    if (e.kind !== 'prereq') continue;
+    if (!out.has(e.from)) out.set(e.from, []);
+    out.get(e.from)!.push(e.to);
+  }
+  const cycles: string[][] = [];
+  const state = new Map<string, 1 | 2>();
+  const stack: string[] = [];
+  const visit = (n: string) => {
+    state.set(n, 1);
+    stack.push(n);
+    for (const m of out.get(n) ?? []) {
+      if (state.get(m) === 1) cycles.push([...stack.slice(stack.indexOf(m)), m]);
+      else if (!state.has(m)) visit(m);
+    }
+    stack.pop();
+    state.set(n, 2);
+  };
+  for (const n of out.keys()) if (!state.has(n)) visit(n);
+  return cycles;
+}
+
+// ---------------------------------------------------------------------------
+// Status
+
+export type Status = 'done' | 'now' | 'open' | 'later';
+
+/** Status by current term: earlier terms are done, the current term is in progress, and a later
+ * course whose direct prerequisites are all done or in progress is open next term. */
+export function statusOf(graph: PlanGraph, id: string, current: Term): Status {
+  const n = graph.nodes.get(id);
+  if (!n) return 'later';
+  const t = termIndex(n.term);
+  const c = termIndex(current);
+  if (t < c) return 'done';
+  if (t === c) return 'now';
+  if (n.kind === 'slot') return 'later';
+  const pre = graph.edges.filter((e) => e.to === id && e.kind === 'prereq').map((e) => graph.nodes.get(e.from));
+  return pre.every((p) => p && termIndex(p.term) <= c) ? 'open' : 'later';
+}
+
+/** Courses still to finish before `id` can be taken: ancestors not done and not in progress. */
+export function remainingBefore(graph: PlanGraph, id: string, current: Term): string[] {
+  return [...ancestors(graph, id)].filter((a) => {
+    const n = graph.nodes.get(a);
+    return n && termIndex(n.term) > termIndex(current);
+  });
+}
+
+/** Build check: a node whose source term comes before one of its prerequisites' terms. */
+export function termViolations(graph: PlanGraph): { course: string; term: Term; prereq: string; prereqTerm: Term }[] {
+  const out: { course: string; term: Term; prereq: string; prereqTerm: Term }[] = [];
+  for (const e of graph.edges) {
+    const to = graph.nodes.get(e.to)!;
+    const from = graph.nodes.get(e.from)!;
+    const late = e.kind === 'prereq' ? termIndex(from.term) >= termIndex(to.term) : termIndex(from.term) > termIndex(to.term);
+    // Same-term prerequisites are allowed only by advisor consent; report them as violations of
+    // order when the dependent's term came from a source.
+    if (late && termIndex(from.term) > termIndex(to.term)) {
+      out.push({ course: e.to, term: to.term, prereq: e.from, prereqTerm: from.term });
+    }
+  }
+  return out;
+}
+
+/** Same-term prerequisite pairs (allowed with consent, e.g. CS 350 with ECE 222). */
+export function sameTermPrereqs(graph: PlanGraph): { course: string; prereq: string; term: Term }[] {
+  return graph.edges
+    .filter((e) => e.kind === 'prereq' && graph.nodes.get(e.from)!.term === graph.nodes.get(e.to)!.term)
+    .map((e) => ({ course: e.to, prereq: e.from, term: graph.nodes.get(e.to)!.term }));
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "bcs--none",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "none",
+    "specializationTitle": "None"
+  },
+  {
+    "id": "bcs--artificial-intelligence",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "artificial-intelligence",
+    "specializationTitle": "Artificial Intelligence"
+  },
+  {
+    "id": "bcs--bioinformatics",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "bioinformatics",
+    "specializationTitle": "Bioinformatics"
+  },
+  {
+    "id": "bcs--business",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "business",
+    "specializationTitle": "Business"
+  },
+  {
+    "id": "bcs--computational-fine-art",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "computational-fine-art",
+    "specializationTitle": "Computational Fine Art"
+  },
+  {
+    "id": "bcs--digital-hardware",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "digital-hardware",
+    "specializationTitle": "Digital Hardware"
+  },
+  {
+    "id": "bcs--game-design",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "game-design",
+    "specializationTitle": "Game Design"
+  },
+  {
+    "id": "bcs--human-computer-interaction",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "human-computer-interaction",
+    "specializationTitle": "Human-Computer Interaction"
+  },
+  {
+    "id": "bcs--software-engineering",
+    "program": "bcs",
+    "programTitle": "Bachelor of Computer Science",
+    "specialization": "software-engineering",
+    "specializationTitle": "Software Engineering"
+  },
+  {
+    "id": "bmath--none",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "none",
+    "specializationTitle": "None"
+  },
+  {
+    "id": "bmath--artificial-intelligence",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "artificial-intelligence",
+    "specializationTitle": "Artificial Intelligence"
+  },
+  {
+    "id": "bmath--bioinformatics",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "bioinformatics",
+    "specializationTitle": "Bioinformatics"
+  },
+  {
+    "id": "bmath--business",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "business",
+    "specializationTitle": "Business"
+  },
+  {
+    "id": "bmath--computational-fine-art",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "computational-fine-art",
+    "specializationTitle": "Computational Fine Art"
+  },
+  {
+    "id": "bmath--digital-hardware",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "digital-hardware",
+    "specializationTitle": "Digital Hardware"
+  },
+  {
+    "id": "bmath--game-design",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "game-design",
+    "specializationTitle": "Game Design"
+  },
+  {
+    "id": "bmath--human-computer-interaction",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "human-computer-interaction",
+    "specializationTitle": "Human-Computer Interaction"
+  },
+  {
+    "id": "bmath--software-engineering",
+    "program": "bmath",
+    "programTitle": "Bachelor of Mathematics (Computer Science)",
+    "specialization": "software-engineering",
+    "specializationTitle": "Software Engineering"
+  }
+]

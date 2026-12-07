@@ -87,7 +87,9 @@ export type PlanRequirement =
       electiveGroup: string;
       /** One term per slot to show on the degree path. Omit to keep the pool off the path. */
       slotTerms?: Term[];
-      /** Slot terms computed by the composer rather than taken from a source. */
+      /** Show slots on the degree path even without slotTerms (their terms are then computed). */
+      onPath?: boolean;
+      /** Some slot terms were placed by this app rather than taken from a source. */
       slotTermsComputed?: boolean;
       note?: string;
     };
