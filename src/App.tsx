@@ -78,7 +78,8 @@ export default function App() {
   );
 
   const specs = specializationsFor(state.program);
-  const moved = Object.keys(state.moves).length;
+  // Everything the user changed: moved courses plus course picks (slots and "one of" choices).
+  const changes = Object.keys(state.moves).length + Object.keys(state.choices).length;
 
   return (
     <div className="shell">
@@ -131,9 +132,14 @@ export default function App() {
             ))}
           </select>
         </label>
-        {moved > 0 && (
-          <button type="button" className="btn" onClick={() => update({ moves: {} })}>
-            Reset {moved} move{moved === 1 ? '' : 's'}
+        {changes > 0 && (
+          <button
+            type="button"
+            className="btn"
+            title="Clear your course picks and move every course back to its suggested term"
+            onClick={() => update({ moves: {}, choices: {}, sel: null })}
+          >
+            Reset {changes} change{changes === 1 ? '' : 's'}
           </button>
         )}
       </header>

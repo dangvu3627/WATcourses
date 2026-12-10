@@ -30,7 +30,7 @@ to what you take first, blue lines to what it unlocks (dashed lines are corequis
   - put more than **5 courses** in a term. Labs such as CS 136L don't count toward the 5, so 1B
     can hold five courses plus CS 136L.
 
-  Each column header shows its count (e.g. `1B 4/5`). "Reset moves" undoes every move, and
+  Each column header shows its count (e.g. `1B 4/5`). "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term, and
   "Move back" in the drawer undoes one.
 
 Every setting (program, specialization, term, selected course, picks and moves) is stored in the
