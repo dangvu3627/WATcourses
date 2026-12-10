@@ -3,8 +3,7 @@
 A local planning tool for University of Waterloo CS students. Choose a program (BCS or BMath (CS)),
 a specialization and your current term. The whole screen is a tree graph of your degree: one column
 per term, with lines running from each prerequisite to what it unlocks (dashed lines are
-corequisites). Lines are routed at right angles, each on its own track, so they never overlap
-each other or pass behind a course.
+corequisites).
 
 - **Trace**: click a course to highlight everything you must take first (orange) and what it
   unlocks (blue). A side drawer lists the chain in term order, unlocks, corequisites,
@@ -107,7 +106,7 @@ drop plus the 5-course limit were added.
 | Layer | Choice |
 | --- | --- |
 | App | React 18 + TypeScript + Vite |
-| Graph | React Flow (`@xyflow/react`). ELK (`elkjs`, layered, one partition per term) places the courses and routes every line orthogonally (`src/components/graphLayout.ts`). A term spans two ELK layers when a course and its corequisite share it. |
+| Graph | React Flow (`@xyflow/react`) with term columns fixed. ELK (`elkjs`, layered and partitioned by term) sets the order within each column. |
 | State | React state + URL query string |
 | Data scripts | Node + TypeScript via `tsx`, `node-html-parser` for Calendar HTML |
 | Tests | Vitest |
