@@ -392,6 +392,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
         <ReactFlow
           key={model.plan.id}
           nodes={rfNodes}
+          proOptions={{ hideAttribution: true }}
           edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
