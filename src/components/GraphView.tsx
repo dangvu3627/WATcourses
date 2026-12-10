@@ -285,33 +285,35 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
     const sel = selection?.id;
     const anc = selection?.anc ?? new Set<string>();
     const desc = selection?.desc ?? new Set<string>();
-    const edges: Edge[] = graph.edges.map((e, i) => {
+    // Lines stay hidden until a course is clicked; then only its chain shows: what to take
+    // first (orange) and what it unlocks (blue).
+    const edges: Edge[] = graph.edges.flatMap((e, i): Edge[] => {
       const toAnc = sel && (e.to === sel || anc.has(e.to)) && anc.has(e.from);
       const toDesc =
         sel && (e.from === sel || desc.has(e.from)) && desc.has(e.to);
-      const stroke = toAnc ? "#C2410C" : toDesc ? "#1D4ED8" : "#B9B9B1";
+      if (!toAnc && !toDesc) return [];
+      const stroke = toAnc ? "#C2410C" : "#1D4ED8";
       // Same-term links (corequisites, or prerequisites taken together with consent) run
       // vertically inside the column instead of looping around it.
       const a = graph.nodes.get(e.from)!;
       const b = graph.nodes.get(e.to)!;
       const sameTerm = a.term === b.term;
       const down = sameTerm && rows[e.from] < rows[e.to];
-      return {
+      return [{
         id: `e${i}`,
         source: e.from,
         target: e.to,
         sourceHandle: sameTerm ? (down ? "bottom-out" : "top-out") : undefined,
         targetHandle: sameTerm ? (down ? "top-in" : "bottom-in") : undefined,
         type: sameTerm ? "straight" : "default",
-        zIndex: toAnc || toDesc ? 2 : 0,
+        zIndex: 0,
         style: {
           stroke,
-          strokeWidth: toAnc || toDesc ? 2.5 : 1.5,
+          strokeWidth: 2.5,
           strokeDasharray: e.kind === "coreq" ? "5 4" : undefined,
-          opacity: sel && !toAnc && !toDesc ? 0.25 : 1,
         },
         ariaLabel: `${e.from} ${e.kind === "coreq" ? "is a corequisite of" : "is a prerequisite of"} ${e.to}`,
-      };
+      }];
     });
     return { nodes, edges };
   }, [graph, order, model, selection, current]);
@@ -414,7 +416,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
               Coreq
             </span>
             <span className="hint">
-              Drag a course to another term · drop on a course to swap
+              Click a course to see its lines · drag to another term · drop on a course to swap
             </span>
           </Panel>
           <Controls showInteractive={false} position="bottom-right" />

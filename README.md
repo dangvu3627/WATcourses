@@ -2,8 +2,8 @@
 
 A local planning tool for University of Waterloo CS students. Choose a program (BCS or BMath (CS)),
 a specialization and your current term. The whole screen is a tree graph of your degree: one column
-per term, with lines running from each prerequisite to what it unlocks (dashed lines are
-corequisites).
+per term. Lines stay hidden until you click a course; then only its chain shows: orange lines
+to what you take first, blue lines to what it unlocks (dashed lines are corequisites).
 
 - **Trace**: click a course to highlight everything you must take first (orange) and what it
   unlocks (blue). A side drawer lists the chain in term order, unlocks, corequisites,
