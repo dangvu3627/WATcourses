@@ -11,88 +11,57 @@ import {
 import {
   ReactFlow,
   Controls,
+  BaseEdge,
+  getBezierPath,
   Handle,
   Panel,
   Position,
   useNodesState,
   type Edge,
+  type EdgeProps,
   type Node,
   type NodeProps,
   type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import ELK from "elkjs/lib/elk.bundled.js";
 import { TERMS, type Term } from "../lib/types";
-import { TERM_LIMIT, termLoad, type PlanGraph } from "../lib/graph";
+import { TERM_LIMIT, termLoad } from "../lib/graph";
 import type { Model, Role } from "../model";
 
-const NODE_W = 116;
-const NODE_H = 48;
-const COL_W = 156;
-const ROW_H = 62;
-const PAD = 16;
-const TOP = 52;
-const BAND_PAD = 12;
+import {
+  NODE_H,
+  NODE_W,
+  colAt,
+  elkLayout,
+  gridLayout,
+  roundedPath,
+  type Layout,
+  type Pt,
+} from "./graphLayout";
 
-const elk = new ELK();
-
-/** Order nodes within each term column. Columns are fixed by term; ELK's layered crossing
- * minimisation (with one partition per term) decides the vertical order to keep lines from crossing. */
-async function elkOrder(graph: PlanGraph): Promise<Record<string, number>> {
-  const ids = [...graph.nodes.keys()];
-  const res = await elk.layout({
-    id: "root",
-    layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": "RIGHT",
-      "elk.partitioning.activate": "true",
-      "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
-      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
-      "elk.spacing.nodeNode": "14",
-    },
-    children: ids.map((id) => ({
-      id,
-      width: NODE_W,
-      height: NODE_H,
-      layoutOptions: {
-        "elk.partitioning.partition": String(
-          TERMS.indexOf(graph.nodes.get(id)!.term),
-        ),
-      },
-    })),
-    edges: graph.edges
-      .filter((e) => e.from !== e.to)
-      .map((e, i) => ({ id: `e${i}`, sources: [e.from], targets: [e.to] })),
-  });
-  const y: Record<string, number> = {};
-  for (const c of res.children ?? []) y[c.id] = (c.y ?? 0) + (c.x ?? 0) / 1000;
-  return y;
+interface RoutedData extends Record<string, unknown> {
+  points?: Pt[];
+  /** Top-left of the source and target boxes in the layout the points belong to. */
+  from?: Pt;
+  to?: Pt;
 }
 
-/** Fallback order before ELK answers: average row of each node's prerequisites (barycentre). */
-function baryOrder(graph: PlanGraph): Record<string, number> {
-  const pos: Record<string, number> = {};
-  for (const t of TERMS) {
-    const col = [...graph.nodes.values()].filter((n) => n.term === t);
-    const scored = col.map((n) => {
-      const pre = graph.edges
-        .filter((e) => e.to === n.id && pos[e.from] !== undefined)
-        .map((e) => pos[e.from]);
-      return {
-        id: n.id,
-        b: pre.length ? pre.reduce((a, b) => a + b, 0) / pre.length : 1e6,
-      };
-    });
-    scored.sort((a, b) => a.b - b.b).forEach((s, i) => (pos[s.id] = i));
-  }
-  return pos;
-}
+/** A line along its routed points; while a box is being dragged away, a plain curve instead. */
+const RoutedEdge = memo(function RoutedEdge(props: EdgeProps<Edge<RoutedData>>) {
+  const { sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, style, markerEnd } = props;
+  const pts = data?.points;
+  // Draw the route only while both boxes are where the layout put them (not mid-drag). ELK may
+  // run a line in either direction (it reverses one line of a loop), so compare boxes, not ends.
+  const at = (p: Pt | undefined, x: number, y: number) =>
+    !!p && Math.abs(p.x + NODE_W - x) < 8 && Math.abs(p.y + NODE_H / 2 - y) < 8;
+  const fits = !!pts && at(data?.from, sourceX, sourceY) && at(data?.to, targetX + NODE_W, targetY);
+  const path = fits
+    ? roundedPath(pts!)
+    : getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition })[0];
+  return <BaseEdge id={props.id} path={path} style={style} markerEnd={markerEnd} />;
+});
 
-const colX = (i: number) => PAD + i * COL_W;
-/** Width of all eight term columns. */
-const CONTENT_W = colX(TERMS.length - 1) + NODE_W + BAND_PAD + PAD;
-const colAt = (x: number) =>
-  Math.max(0, Math.min(TERMS.length - 1, Math.round((x - PAD) / COL_W)));
+const edgeTypes = { routed: RoutedEdge };
 
 /** While dragging: the term column the course is over, and the first column it may go to. */
 const DragOver = createContext<{ over: number; first: number } | null>(null);
@@ -169,6 +138,7 @@ interface BandData extends Record<string, unknown> {
   index: number;
   current: boolean;
   load: number;
+  width: number;
   height: number;
 }
 
@@ -180,7 +150,7 @@ const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
   return (
     <div
       className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && (full || blocked) ? " full" : ""}${blocked ? " blocked" : ""}`}
-      style={{ width: NODE_W + BAND_PAD * 2, height: data.height }}
+      style={{ width: data.width, height: data.height }}
     >
       <div className="band-head">
         <strong className="display">{data.term}</strong>
@@ -207,16 +177,14 @@ interface Props {
 
 export function GraphView({ model, current, onSelect, onMove }: Props) {
   const { graph, selection } = model;
-  const [order, setOrder] = useState<Record<string, number>>(() =>
-    baryOrder(graph),
-  );
+  const [layout, setLayout] = useState<Layout>(() => gridLayout(graph));
   const [drag, setDrag] = useState<{ over: number; first: number } | null>(null);
 
   useEffect(() => {
     let live = true;
-    setOrder(baryOrder(graph));
-    elkOrder(graph)
-      .then((o) => live && setOrder(o))
+    setLayout(gridLayout(graph));
+    elkLayout(graph)
+      .then((l) => live && setLayout(l))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -224,27 +192,19 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
   }, [graph]);
 
   const { nodes, edges } = useMemo(() => {
-    const rows: Record<string, number> = {};
-    let maxRows = 0;
-    for (const t of TERMS) {
-      const col = [...graph.nodes.values()].filter((n) => n.term === t);
-      col.sort((a, b) => (order[a.id] ?? 0) - (order[b.id] ?? 0));
-      col.forEach((n, i) => (rows[n.id] = i));
-      maxRows = Math.max(maxRows, col.length);
-    }
     const load = termLoad(graph);
-    // One spare row so there is always room to drop into a column.
-    const bandH = TOP + (maxRows + 1) * ROW_H;
+    const bandH = layout.height;
     const nodes: Node[] = [
       ...TERMS.map((t, i): Node<BandData> => ({
         id: `band:${t}`,
         type: "band",
-        position: { x: colX(i) - BAND_PAD, y: 0 },
+        position: { x: layout.bands[i].x, y: 0 },
         data: {
           term: t,
           index: i,
           current: t === current,
           load: load[t],
+          width: layout.bands[i].w,
           height: bandH,
         },
         draggable: false,
@@ -256,10 +216,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
       ...[...graph.nodes.values()].map((n): Node<CourseNodeData> => ({
         id: n.id,
         type: "course",
-        position: {
-          x: colX(TERMS.indexOf(n.term)),
-          y: TOP + rows[n.id] * ROW_H,
-        },
+        position: layout.pos[n.id] ?? { x: 0, y: 0 },
         data: {
           id: n.id,
           label:
@@ -290,19 +247,12 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
       const toDesc =
         sel && (e.from === sel || desc.has(e.from)) && desc.has(e.to);
       const stroke = toAnc ? "#C2410C" : toDesc ? "#1D4ED8" : "#B9B9B1";
-      // Same-term links (corequisites, or prerequisites taken together with consent) run
-      // vertically inside the column instead of looping around it.
-      const a = graph.nodes.get(e.from)!;
-      const b = graph.nodes.get(e.to)!;
-      const sameTerm = a.term === b.term;
-      const down = sameTerm && rows[e.from] < rows[e.to];
       return {
         id: `e${i}`,
         source: e.from,
         target: e.to,
-        sourceHandle: sameTerm ? (down ? "bottom-out" : "top-out") : undefined,
-        targetHandle: sameTerm ? (down ? "top-in" : "bottom-in") : undefined,
-        type: sameTerm ? "straight" : "default",
+        type: "routed",
+        data: { points: layout.routes[i], from: layout.pos[e.from], to: layout.pos[e.to] },
         zIndex: toAnc || toDesc ? 2 : 0,
         style: {
           stroke,
@@ -314,7 +264,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
       };
     });
     return { nodes, edges };
-  }, [graph, order, model, selection, current]);
+  }, [graph, layout, model, selection, current]);
 
   // React Flow moves the dragged node in this local copy; every drop snaps back to the layout
   // computed from the plan, which then reflects the move if it was allowed.
@@ -324,18 +274,36 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
   // Start at the top-left (1A), zoomed to fit the width where that stays readable; on a phone the
   // graph opens at a readable size and pans sideways.
   const wrap = useRef<HTMLDivElement>(null);
-  const onInit = useCallback((rf: ReactFlowInstance) => {
-    const w = wrap.current?.clientWidth ?? CONTENT_W;
-    const zoom = Math.max(0.6, Math.min(1, w / CONTENT_W));
-    const x = CONTENT_W * zoom < w ? (w - CONTENT_W * zoom) / 2 : 0;
-    rf.setViewport({ x, y: 4, zoom });
-  }, []);
+  const rf = useRef<ReactFlowInstance | null>(null);
+  const fitted = useRef<string | null>(null);
+  const fit = useCallback(() => {
+    if (!rf.current) return;
+    const cw = layout.width;
+    const w = wrap.current?.clientWidth ?? cw;
+    const zoom = Math.max(0.6, Math.min(1, w / cw));
+    const x = cw * zoom < w ? (w - cw * zoom) / 2 : 0;
+    rf.current.setViewport({ x, y: 4, zoom });
+  }, [layout.width]);
+  const onInit = useCallback(
+    (inst: ReactFlowInstance) => {
+      rf.current = inst;
+      fit();
+    },
+    [fit],
+  );
+  // Fit again once per program when the routed layout (usually wider) arrives; later layouts
+  // after a move keep the user's pan and zoom.
+  useEffect(() => {
+    if (!layout.routed || fitted.current === model.plan.id) return;
+    fitted.current = model.plan.id;
+    fit();
+  }, [layout, model.plan.id, fit]);
 
   const onNodeDrag = useCallback(
     (_e: unknown, node: Node) => {
       const e = model.earliest(node.id);
       const first = e ? TERMS.indexOf(e.term) : 0;
-      const over = colAt(node.position.x);
+      const over = colAt(layout, node.position.x);
       setDrag((d) => (d && d.over === over && d.first === first ? d : { over, first }));
     },
     [model],
@@ -344,7 +312,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
   const onNodeDragStop = useCallback(
     (_e: unknown, node: Node) => {
       setDrag(null);
-      const term = TERMS[colAt(node.position.x)];
+      const term = TERMS[colAt(layout, node.position.x)];
       const cx = node.position.x + NODE_W / 2;
       const cy = node.position.y + NODE_H / 2;
       // Dropped onto another course: swap the two.
@@ -381,6 +349,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
           nodes={rfNodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onNodeDrag={onNodeDrag}
           onNodeDragStop={onNodeDragStop}
