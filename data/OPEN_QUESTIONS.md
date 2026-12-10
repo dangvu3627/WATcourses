@@ -95,12 +95,18 @@ courses count.
     also be left out, and should the limit be in units (2.5) instead of courses?
 25. **Plans that start above the limit.** Digital Hardware puts 5 courses in 4A by default. The
     limit only applies to moves, so a plan's own sequence is never refused.
-26. **How early can a course be moved?** Without a Calendar "Level at least" rule the app allows
-    a course from one term before its year: a 200-level course from 1B (STAT 230 in 1B), a
-    300-level one from 2B, a 400-level one from 3B. This is an assumption, not a Calendar rule.
-    A slot may go no earlier than the soonest of its options, counting the prerequisites on the
-    path, so AI electives start at 2B (CO 367). A slot whose rule names no list (e.g. "3 more math
-    courses") has no floor. A plan's own terms are always allowed.
+26. **How early can a course be moved?** Only Calendar rules block a move: prerequisites on the
+    path, a "Level at least" rule, and for a slot the soonest any option could be taken. That
+    term follows prerequisite chains through the catalog, taking the path's branch of a "one of"
+    when the path has one, and counting a program-tied level ("Level at least 2B Systems Design
+    Engineering") as that level. A course's year (a 200-level course suggested for 2A) and the
+    plan's own term are suggestions only, so COMMST 223 or BIOL 239 can move to 1A. Gaps:
+    - Courses taught at Laurier (CS 460W, 468W, 469W) publish no requisites here; they are
+      unknown, so they don't lower a slot's floor.
+    - CS 499T (Honours Thesis) lists only a program restriction, so the "CS 440–498, CS 499T,
+      CO 487 or STAT 440" slot has no floor and can move to any term. In practice a thesis
+      needs a supervisor's consent late in the degree. Should it have a floor?
+    - AI electives start at 2B: CO 367 needs CO 250, which needs first-year math.
 
 ## Data source
 

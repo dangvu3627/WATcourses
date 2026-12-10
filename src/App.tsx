@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { TERMS, type Term } from './lib/types';
 import { catalog, programs, specializationsFor } from './data';
 import { checkMoves } from './lib/graph';
+
+type Notice = { text: string; kind: 'error' | 'info' };
 import { useUrlState } from './urlState';
 import { useModel } from './model';
 import { GraphView } from './components/GraphView';
@@ -10,7 +12,7 @@ import { SidePanel } from './components/SidePanel';
 export default function App() {
   const [state, update] = useUrlState();
   const model = useModel(state);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -41,13 +43,27 @@ export default function App() {
       if (swapWith) after[swapWith] = model.graph.nodes.get(id)!.term;
       const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
       if (problems.length) {
-        setNotice(problems[0]);
+        setNotice({ text: problems[0], kind: 'error' });
         return;
       }
-      setNotice(null);
+      // Allowed but earlier than the plan suggests: say so, without calling it a problem.
+      const early = Object.entries(after).find(([c, t]) => {
+        if (state.moves[c] === t) return false;
+        const sug = model.suggested(c);
+        return sug && TERMS.indexOf(t) < TERMS.indexOf(sug.term);
+      });
+      if (early) {
+        const [c, t] = early;
+        const sug = model.suggested(c)!;
+        const name = model.graph.nodes.get(c)?.code ?? model.graph.nodes.get(c)?.title ?? c;
+        setNotice({
+          kind: 'info',
+          text: `${name} moved to ${t}. Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}, but nothing in the Calendar stops you taking it earlier.`,
+        });
+      } else setNotice(null);
       update({ moves: after });
     },
-    [state.moves, state.choices, model.graph, model.plan, update],
+    [state.moves, state.choices, model, update],
   );
 
   const moveBack = useCallback(
@@ -55,7 +71,7 @@ export default function App() {
       const after = { ...state.moves };
       delete after[id];
       const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
-      if (problems.length) setNotice(problems[0]);
+      if (problems.length) setNotice({ text: problems[0], kind: 'error' });
       else update({ moves: after });
     },
     [state.moves, state.choices, model.plan, update],
@@ -125,8 +141,8 @@ export default function App() {
       <main className="stage">
         <GraphView model={model} current={state.term} onSelect={select} onMove={move} />
         {notice && (
-          <div className="toast" role="status">
-            {notice}
+          <div className={`toast ${notice.kind}`} role="status">
+            {notice.text}
             <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
               ×
             </button>

@@ -536,10 +536,16 @@ body,
   line-height: 1.45;
   box-shadow: 0 8px 24px rgba(17, 24, 39, 0.25);
 }
+.toast.info {
+  background: #eff6ff;
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 8px 24px rgba(30, 58, 138, 0.12);
+}
 .toast button {
   border: 0;
   background: none;
-  color: #fff;
+  color: inherit;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;

@@ -19,10 +19,14 @@ to what you take first, blue lines to what it unlocks (dashed lines are corequis
   - put a course in or before the term of a prerequisite (a corequisite may share the term)
   - leave a later course without its prerequisite
   - break the course's Calendar "Level at least" rule
-  - put a course more than one term before its year, when it has no level rule (a 400-level
-    course no earlier than 3B, a 300-level one no earlier than 2B)
-  - put a "Choose 1" slot, such as an AI elective, before the earliest term any of its options
-    fits. While you drag, the columns it can't go to are striped.
+  - put a "Choose 1" slot, such as an AI elective, before the soonest term any of its options
+    could be taken, following prerequisite chains through the Calendar. While you drag, the
+    columns it can't go to are striped.
+
+  Only Calendar rules block a move. A course's suggested term (where the plan puts it, or its
+  year, e.g. a 200-level course in 2A) is a suggestion: you can move it earlier, e.g. COMMST 223
+  from 1B to 1A. A short note then says so, and the drawer shows "Suggested: 1B. Nothing in the
+  Calendar stops you taking it earlier."
   - put more than **5 courses** in a term. Labs such as CS 136L don't count toward the 5, so 1B
     can hold five courses plus CS 136L.
 

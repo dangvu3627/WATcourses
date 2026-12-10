@@ -7,6 +7,7 @@ import {
   ancestors,
   descendants,
   earliestTerm,
+  suggestedTerm,
   poolOptions,
   remainingBefore,
   resolvePlan,
@@ -81,6 +82,8 @@ export interface Model {
   status: (id: string) => Status;
   /** Earliest term a course or slot may be moved to (null: any term). */
   earliest: (id: string) => { term: Term; reason: string } | null;
+  /** The plan's own term for a course or slot (a suggestion, not a rule). */
+  suggested: (id: string) => { term: Term; yearLevel?: number } | null;
   role: (id: string) => Role;
   selection: Selection | null;
   electives: ElectiveGroup[];
@@ -297,6 +300,7 @@ export function useModel(state: AppState): Model {
     byTerm: base.byTerm,
     status: (id) => statusMap.get(id) ?? 'later',
     earliest: (id) => earliestTerm(graph, catalog, id, planGraph.nodes.get(id)?.term),
+    suggested: (id) => suggestedTerm(planGraph, catalog, id),
     role,
     selection,
     electives,

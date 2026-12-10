@@ -57,6 +57,15 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
   const when = s.term
     ? `${node?.moved ? 'Your term' : node ? 'Suggested term' : 'Earliest term'}: ${s.term}${node?.moved ? ' (moved)' : s.termComputed ? ' (computed from prerequisites)' : ''}`
     : '';
+  // A moved course still shows the plan's suggestion; earlier than it is allowed when no Calendar
+  // rule stops it (the move went through), so say so.
+  const sug = node?.moved ? model.suggested(node.id) : null;
+  const sugText =
+    sug && sug.term !== s.term
+      ? ` · Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}.${
+          TERMS.indexOf(s.term!) < TERMS.indexOf(sug.term) ? ' Nothing in the Calendar stops you taking it earlier.' : ''
+        }`
+      : '';
 
   return (
     <aside className="side" aria-label={`Trace of ${heading}`}>
@@ -70,6 +79,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
         {when && (
           <p style={{ fontSize: 13, color: 'var(--ink-2)' }}>
             {when}
+            {sugText}
             {node?.moved && (
               <button type="button" className="link-btn" onClick={() => onMoveBack(node.id)}>
                 Move back

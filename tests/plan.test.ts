@@ -13,6 +13,7 @@ import {
   statusOf,
   checkMoves,
   earliestTerm,
+  suggestedTerm,
   termLoad,
   TERM_LIMIT,
 } from '../src/lib/graph';
@@ -240,16 +241,36 @@ group('moving courses between terms', () => {
     const ai = plan('bcs--artificial-intelligence');
     const slot = 'slot:ai-4:0';
     const p = checkMoves(ai, catalog, {}, {}, { [slot]: '1A' });
-    expect(p.join(' ')).toMatch(/AI electives can't go before 2B: no option fits earlier/);
+    expect(p.join(' ')).toMatch(/AI electives can't go before 2B: no option fits earlier \(soonest is CO 367: it needs CO 250/);
     const e = earliestTerm(resolvePlan(ai, catalog), catalog, slot)!;
     expect(checkMoves(ai, catalog, {}, {}, { [slot]: e.term })).toEqual([]);
     // A communication slot has first-year options, so 1A is fine.
     expect(checkMoves(ai, catalog, {}, {}, { 'slot:comm-2:0': '1A' })).toEqual([]);
   });
 
-  it('refuses moving a 300/400-level course more than a term before its year', () => {
-    const e = earliestTerm(resolvePlan(DH, catalog), catalog, 'CS 341');
-    expect(e && TERMS.indexOf(e.term)).toBeGreaterThanOrEqual(TERMS.indexOf('2B'));
+  it('allows a course earlier than its suggested term when no Calendar rule stops it', () => {
+    // COMMST 223 has no requisites; picked for the List 1 or 2 slot it is suggested for 1B.
+    const ai = plan('bcs--artificial-intelligence');
+    const ch = { 'slot:comm-2:0': 'COMMST 223' };
+    expect(catalog.courses['COMMST 223'].requisiteText).toBe('');
+    expect(resolvePlan(ai, catalog, ch).nodes.get('COMMST 223')!.term).toBe('1B');
+    expect(checkMoves(ai, catalog, ch, {}, { 'COMMST 223': '1A' })).toEqual([]);
+    expect(suggestedTerm(resolvePlan(ai, catalog, ch), catalog, 'COMMST 223')).toEqual({ term: '1B' });
+  });
+
+  it("treats a course's year as a suggestion, not a rule (BIOL 239 in 1A)", () => {
+    const bio = plan('bcs--bioinformatics');
+    const g = resolvePlan(bio, catalog);
+    expect(suggestedTerm(g, catalog, 'BIOL 239')).toEqual({ term: '2A', yearLevel: 200 });
+    expect(earliestTerm(g, catalog, 'BIOL 239')).toBeNull();
+    // Only the 5-course limit may object (1A is full in this plan); no level or prerequisite rule.
+    const p = checkMoves(bio, catalog, {}, {}, { 'BIOL 239': '1A' });
+    expect(p.filter((x) => !/already has 5 courses/.test(x))).toEqual([]);
+  });
+
+  it('still refuses a 400-level course before its prerequisites (CS 486 needs CS 341)', () => {
+    const ai = plan('bcs--artificial-intelligence');
+    expect(checkMoves(ai, catalog, {}, {}, { 'CS 486': '3A' }).join(' ')).toMatch(/CS 486 needs CS 341 first/);
   });
 
   it('does not count labs toward the limit (CS 136L in 1B)', () => {

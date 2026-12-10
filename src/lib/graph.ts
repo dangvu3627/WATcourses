@@ -595,10 +595,71 @@ export function levelFloor(catalog: Catalog, code: CourseCode | undefined): Term
 }
 
 /**
+ * Earliest term a course could be taken by the Calendar alone, as a term index: its prerequisites
+ * one term earlier (the easiest branch of each "one of"), corequisites in the same term or
+ * earlier, and its "Level at least" rule. Courses on the path count at their path term. Year of
+ * the course (a 300-level course) is not a rule and doesn't count here; see suggestedTerm.
+ */
+function calendarEarliest(graph: PlanGraph, catalog: Catalog, memo = new Map<string, number>()) {
+  const visiting = new Set<string>();
+  const ofNode = (node: ReqNode): number => {
+    switch (node.kind) {
+      case 'course':
+        return of(node.code) + 1;
+      case 'all':
+        return Math.max(0, ...node.items.map(ofNode));
+      case 'oneOf': {
+        // Follow the student's path where it already covers a branch (CS 240, not CS 240E).
+        const k = Math.max(1, node.count ?? 1);
+        const onPath = node.items.filter((b) => {
+          const cs = coursesIn(b);
+          return cs.length > 0 && cs.every((c) => graph.nodes.has(c));
+        });
+        const ts = (onPath.length >= k ? onPath : node.items).map(ofNode).sort((x, y) => x - y);
+        return ts.length ? ts[Math.min(k, ts.length) - 1] : 0;
+      }
+      case 'coreq':
+        return Math.max(0, ofNode(node.req) - 1);
+      case 'level':
+        // A level tied to another program ("2B Systems Design Engineering") still means 2B.
+        return TERMS.includes(node.level as Term) ? termIndex(node.level as Term) : 0;
+      default:
+        return 0;
+    }
+  };
+  const of = (code: CourseCode): number => {
+    const n = graph.nodes.get(code);
+    if (n) return termIndex(n.term);
+    if (memo.has(code)) return memo.get(code)!;
+    if (visiting.has(code)) return 0;
+    visiting.add(code);
+    const c = catalog.courses[code];
+    let t = 0;
+    if (c) {
+      const { prereq, coreq, levels } = splitReq(c.req);
+      t = Math.max(
+        prereq ? ofNode(prereq) : 0,
+        ...coreq.map((q) => Math.max(0, ofNode(q) - 1)),
+        ...levels.map((l) => ofNode(l)),
+      );
+    }
+    visiting.delete(code);
+    memo.set(code, Math.min(t, TERMS.length - 1));
+    return memo.get(code)!;
+  };
+  return of;
+}
+
+/** A course whose requisites live in another school's calendar (e.g. "Applied Cryptography (WLU)"). */
+function isElsewhere(c: Course): boolean {
+  return !c.requisiteText && /\(WLU\)|Wilfrid Laurier/i.test(`${c.title} ${c.description ?? ''}`);
+}
+
+/**
  * Earliest term a course or slot may be dragged to, with the reason, or null when any term works.
- * A course can't go before the prerequisites on the path, below its Calendar "Level at least" rule or, without one, a term before its
- * year (a 400-level course no earlier than 3B). A slot can't go before the earliest term any of
- * its options fits, counting the prerequisites on the path. Terms the plan itself uses are always
+ * Only real Calendar rules count: a course can't go before the prerequisites on the path or below
+ * its "Level at least" rule; a slot can't go before the soonest term any of its options could be
+ * taken, following prerequisite chains through the catalog. Terms the plan itself uses are always
  * allowed, so the plan as given is never refused.
  */
 export function earliestTerm(
@@ -609,16 +670,10 @@ export function earliestTerm(
 ): { term: Term; reason: string } | null {
   const n = graph.nodes.get(id);
   if (!n) return null;
-  const floorFor = (code: CourseCode): { t: number; reason: string } => {
-    const level = levelFloor(catalog, code);
-    if (level) return { t: termIndex(level), reason: `the Calendar allows it from level ${level} on` };
-    const year = Math.floor(splitCode(code).number / 100);
-    if (!Number.isFinite(year) || year < 2) return { t: 0, reason: '' };
-    return { t: Math.min(3, year - 1) * 2 - 1, reason: `it's a ${year}00-level course` };
-  };
   let best: { t: number; reason: string } | null = null;
   if (n.kind === 'course' && n.code) {
-    best = floorFor(n.code);
+    const level = levelFloor(catalog, n.code);
+    best = level ? { t: termIndex(level), reason: `the Calendar allows it from level ${level} on` } : { t: 0, reason: '' };
     for (const e of graph.edges) {
       if (e.to !== id || e.from === id) continue;
       const p = graph.nodes.get(e.from)!;
@@ -626,24 +681,53 @@ export function earliestTerm(
       if (t > best.t) best = { t, reason: `it needs ${p.code ?? p.title} (${p.term}) ${e.kind === 'coreq' ? 'in the same term or earlier' : 'first'}` };
     }
   } else if (n.slot && n.slot.options.length) {
+    const of = calendarEarliest(graph, catalog);
     for (const code of n.slot.options) {
       const c = catalog.courses[code];
-      if (!c) continue;
-      let cand = floorFor(code);
-      const { prereq } = splitReq(c.req);
-      for (const x of prereq ? coursesIn(prereq) : []) {
-        const p = graph.nodes.get(x);
-        if (p && p !== n && termIndex(p.term) + 1 > cand.t) {
-          cand = { t: termIndex(p.term) + 1, reason: `it needs ${x} (${p.term}) first` };
-        }
+      // Courses taught at Laurier (WLU) publish their requisites in the WLU calendar, not here:
+      // unknown, not "none", so they don't lower the floor.
+      if (!c || isElsewhere(c)) continue;
+      const t = of(code);
+      if (!best || t < best.t) {
+        // Name what holds the soonest option back: a course it needs, or its own level rule.
+        const { prereq } = splitReq(c.req);
+        const needs = (prereq ? coursesIn(prereq) : []).filter((x) => of(x) + 1 === t);
+        const x = needs.find((y) => graph.nodes.has(y)) ?? needs[0];
+        const level = levelFloor(catalog, code);
+        const why = x
+          ? graph.nodes.has(x)
+            ? `it needs ${x} (${graph.nodes.get(x)!.term}) first`
+            : `it needs ${x}, which can't be taken before ${TERMS[of(x)]}`
+          : level
+            ? `the Calendar allows it from level ${level} on`
+            : 'its requisites';
+        best = { t, reason: `${code}: ${why}` };
       }
-      if (!best || cand.t < best.t) best = { ...cand, reason: `${code}: ${cand.reason}` };
     }
     if (best && best.t > 0) best.reason = `no option fits earlier (soonest is ${best.reason})`;
   }
   if (!best || best.t <= 0) return null;
   const t = planTerm ? Math.min(best.t, termIndex(planTerm)) : best.t;
   return t > 0 ? { term: TERMS[t], reason: best.reason } : null;
+}
+
+/**
+ * The term the plan suggests for a course or slot (its term with no moves), and whether that term
+ * comes only from the course's year (a 200-level course is suggested from 2A). A suggestion is not
+ * a rule: the course may be moved earlier when earliestTerm allows it.
+ */
+export function suggestedTerm(
+  planGraph: PlanGraph,
+  catalog: Catalog,
+  id: string,
+): { term: Term; yearLevel?: number } | null {
+  const n = planGraph.nodes.get(id);
+  if (!n) return null;
+  if (!n.code || levelFloor(catalog, n.code)) return { term: n.term };
+  const year = Math.floor(splitCode(n.code).number / 100);
+  // Only a term the app worked out (not one the plan names) can come from the course's year.
+  const byYear = n.termComputed && Number.isFinite(year) && year >= 2 && termIndex(n.term) === Math.min(3, year - 1) * 2;
+  return byYear ? { term: n.term, yearLevel: year * 100 } : { term: n.term };
 }
 
 /**
@@ -691,6 +775,8 @@ export function checkMoves(
   for (const [id, t] of Object.entries(after)) {
     if (before[id] === t) continue;
     const floor = earliestTerm(g1, catalog, id, gPlan.nodes.get(id)?.term);
+    // A prerequisite clash above already explains the refusal; don't say it twice.
+    if (problems.some((p) => p.startsWith(`${label(g1, id)} needs `))) continue;
     if (floor && termIndex(t) < termIndex(floor.term)) {
       problems.push(`${label(g1, id)} can't go before ${floor.term}: ${floor.reason}.`);
     }
