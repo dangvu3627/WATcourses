@@ -12,6 +12,8 @@ import { SidePanel } from './components/SidePanel';
 export default function App() {
   const [state, update] = useUrlState();
   const model = useModel(state);
+  // Bumped by Reset, so the graph lays itself out afresh instead of keeping rows.
+  const [resetKey, setResetKey] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
@@ -137,7 +139,10 @@ export default function App() {
             type="button"
             className="btn"
             title="Clear your course picks and move every course back to its suggested term"
-            onClick={() => update({ moves: {}, choices: {}, sel: null })}
+            onClick={() => {
+              setResetKey((k) => k + 1);
+              update({ moves: {}, choices: {}, sel: null });
+            }}
           >
             Reset {changes} change{changes === 1 ? '' : 's'}
           </button>
@@ -145,7 +150,7 @@ export default function App() {
       </header>
 
       <main className="stage">
-        <GraphView model={model} current={state.term} onSelect={select} onMove={move} />
+        <GraphView model={model} current={state.term} resetKey={resetKey} onSelect={select} onMove={move} />
         {notice && (
           <div className={`toast ${notice.kind}`} role="status">
             {notice.text}

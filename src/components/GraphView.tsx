@@ -15,6 +15,7 @@ import {
   Panel,
   Position,
   useNodesState,
+  useViewport,
   type Edge,
   type Node,
   type NodeProps,
@@ -86,6 +87,31 @@ function baryOrder(graph: PlanGraph): Record<string, number> {
     scored.sort((a, b) => a.b - b.b).forEach((s, i) => (pos[s.id] = i));
   }
   return pos;
+}
+
+/**
+ * Order after a move or a pick within the same plan: courses that stay in their term keep their
+ * rows; a course dropped into a new term goes to the row it was dropped at; anything else that is
+ * new to a column (an added prerequisite, a pick, a course that followed its prerequisite) goes
+ * at the bottom. Nothing else is reshuffled.
+ */
+function keepOrder(
+  prev: PlanGraph,
+  next: PlanGraph,
+  order: Record<string, number>,
+  drops: Record<string, number>,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const t of TERMS) {
+    const ids = [...next.nodes.values()].filter((n) => n.term === t).map((n) => n.id);
+    const moved = (id: string) => prev.nodes.get(id)?.term !== t;
+    const dropped = ids.filter((id) => moved(id) && drops[id] !== undefined).sort((a, b) => drops[a] - drops[b]);
+    const col = ids.filter((id) => !moved(id)).sort((a, b) => (order[a] ?? 0) - (order[b] ?? 0));
+    for (const id of dropped) col.splice(Math.min(drops[id], col.length), 0, id);
+    col.push(...ids.filter((id) => moved(id) && drops[id] === undefined));
+    col.forEach((id, i) => (out[id] = i));
+  }
+  return out;
 }
 
 const colX = (i: number) => PAD + i * COL_W;
@@ -184,49 +210,111 @@ const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
     <div
       className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && (full || blocked) ? " full" : ""}${blocked ? " blocked" : ""}`}
       style={{ width: NODE_W + BAND_PAD * 2, height: data.height }}
-    >
-      <div className="band-head">
-        <strong className="display">{data.term}</strong>
-        <span
-          className={data.load > TERM_LIMIT ? "load over-limit" : "load"}
-          title="Courses this term (labs don't count)"
-        >
-          {data.load}/{TERM_LIMIT} courses
-        </span>
+    />
+  );
+});
+
+/** Height of the pinned header strip, in canvas units (it scales with zoom). */
+const HEAD_H = 52;
+
+/**
+ * Term headers pinned to the top of the graph: they follow the canvas sideways and with zoom, but
+ * not when it scrolls down, so the term and its course count stay in view.
+ */
+function TermHeaders({ loads, current }: { loads: Record<Term, number>; current: Term }) {
+  const { x, zoom } = useViewport();
+  const drag = useContext(DragOver);
+  return (
+    <div className="term-heads" style={{ height: HEAD_H * zoom }}>
+      <div style={{ transform: `translateX(${x}px) scale(${zoom})`, transformOrigin: "0 0" }}>
+        {TERMS.map((t, i) => {
+          const over = drag?.over === i;
+          const blocked = !!drag && i < drag.first;
+          const full = loads[t] >= TERM_LIMIT;
+          const cls = [
+            "band-head",
+            t === current && "current",
+            over && "over",
+            over && (full || blocked) && "full",
+            blocked && "blocked",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          return (
+            <div
+              key={t}
+              className={cls}
+              data-term={t}
+              style={{ left: colX(i) - BAND_PAD, width: NODE_W + BAND_PAD * 2, height: HEAD_H }}
+            >
+              <strong className="display">{t}</strong>
+              <span
+                className={loads[t] > TERM_LIMIT ? "load over-limit" : "load"}
+                title="Courses this term (labs don't count)"
+              >
+                {loads[t]}/{TERM_LIMIT} courses
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
-});
+}
 
 const nodeTypes = { course: CourseNode, band: BandNode };
 
 interface Props {
   model: Model;
   current: Term;
+  /** Changes when the user resets their choices: the order is then worked out afresh. */
+  resetKey: number;
   onSelect: (id: string) => void;
   /** Move a course to a term, or swap it with another course. */
   onMove: (id: string, term: Term, swapWith?: string) => void;
 }
 
-export function GraphView({ model, current, onSelect, onMove }: Props) {
+export function GraphView({ model, current, resetKey, onSelect, onMove }: Props) {
   const { graph, selection } = model;
+  const planId = model.plan.id;
   const [order, setOrder] = useState<Record<string, number>>(() =>
     baryOrder(graph),
   );
   const [drag, setDrag] = useState<{ over: number; first: number } | null>(null);
+  /** Row each course was dropped at, for the next graph (cleared once used). */
+  const drops = useRef<Record<string, number>>({});
 
+  // A new program or specialization, or a reset, gets a fresh order; a move or pick in the same
+  // plan keeps every row it can (see keepOrder). Done during render so no frame shows a stale
+  // order.
+  const [seen, setSeen] = useState({ graph, planId, resetKey });
+  if (seen.graph !== graph || seen.resetKey !== resetKey) {
+    const fresh = seen.planId !== planId || seen.resetKey !== resetKey;
+    setOrder(fresh ? baryOrder(graph) : keepOrder(seen.graph, graph, order, drops.current));
+    setSeen({ graph, planId, resetKey });
+  }
+  // Drop rows are used once, by the layout that follows the drop. Cleared after the render, not
+  // during it: React may run a render twice.
+  useEffect(() => {
+    drops.current = {};
+  }, [graph]);
+
+  // ELK's crossing-minimised order, once per plan and after a reset. It is dropped if the
+  // student already changed something, so it never reshuffles the board after a drop.
+  const graphRef = useRef(graph);
+  graphRef.current = graph;
   useEffect(() => {
     let live = true;
-    setOrder(baryOrder(graph));
-    elkOrder(graph)
-      .then((o) => live && setOrder(o))
+    const asked = graphRef.current;
+    elkOrder(asked)
+      .then((o) => live && graphRef.current === asked && setOrder(o))
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [graph]);
+  }, [planId, resetKey]);
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes, edges, load } = useMemo(() => {
     const rows: Record<string, number> = {};
     let maxRows = 0;
     for (const t of TERMS) {
@@ -235,7 +323,6 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
       col.forEach((n, i) => (rows[n.id] = i));
       maxRows = Math.max(maxRows, col.length);
     }
-    const load = termLoad(graph);
     // Pools of the plan's specialization: their slots, and the courses picked into them, get
     // the specialization colour.
     const specReqs = new Set(
@@ -243,6 +330,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
         .filter((r) => r.kind === "pool" && r.electiveGroup === "specialization")
         .map((r) => r.id),
     );
+    const load = termLoad(graph);
     // One spare row so there is always room to drop into a column.
     const bandH = TOP + (maxRows + 1) * ROW_H;
     const nodes: Node[] = [
@@ -326,7 +414,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
         ariaLabel: `${e.from} ${e.kind === "coreq" ? "is a corequisite of" : "is a prerequisite of"} ${e.to}`,
       }];
     });
-    return { nodes, edges };
+    return { nodes, edges, load };
   }, [graph, order, model, selection, current]);
 
   // React Flow moves the dragged node in this local copy; every drop snaps back to the layout
@@ -376,6 +464,13 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
         target && graph.nodes.get(target.id)?.term !== from
           ? target.id
           : undefined;
+      // Remember where it was dropped, so the new layout puts it there and leaves the rest alone.
+      // In a swap the two courses take each other's row.
+      const rowOf = (y: number) => Math.max(0, Math.round((y - TOP) / ROW_H));
+      const home = nodes.find((n) => n.id === node.id);
+      drops.current = swapWith
+        ? { [node.id]: rowOf(target!.position.y), [swapWith]: rowOf(home?.position.y ?? TOP) }
+        : { [node.id]: rowOf(node.position.y) };
       if (swapWith || term !== from)
         onMove(
           node.id,
@@ -396,6 +491,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
           edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
+          onNodeDragStart={() => (drops.current = {})}
           onNodeDrag={onNodeDrag}
           onNodeDragStop={onNodeDragStop}
           // A click handler also keeps pointer events on nodes; the button's click bubbles up here.
@@ -437,6 +533,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
               Click a course to see its lines · drag to another term · drop on a course to swap
             </span>
           </Panel>
+          <TermHeaders loads={load} current={current} />
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
       </div>
