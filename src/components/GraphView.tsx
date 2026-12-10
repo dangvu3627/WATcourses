@@ -103,6 +103,8 @@ interface CourseNodeData extends Record<string, unknown> {
   role: Role;
   status: string;
   slot: boolean;
+  /** A specialization elective: the slot itself, or a course picked into one. */
+  spec: boolean;
   added: boolean;
   picked: boolean;
   moved: boolean;
@@ -117,6 +119,7 @@ const CourseNode = memo(function CourseNode({
     `role-${data.role}`,
     data.status,
     data.slot && "slot",
+    data.spec && "spec",
     data.added && "added",
     data.picked && "picked",
     data.moved && "moved",
@@ -233,6 +236,13 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
       maxRows = Math.max(maxRows, col.length);
     }
     const load = termLoad(graph);
+    // Pools of the plan's specialization: their slots, and the courses picked into them, get
+    // the specialization colour.
+    const specReqs = new Set(
+      model.plan.requirements
+        .filter((r) => r.kind === "pool" && r.electiveGroup === "specialization")
+        .map((r) => r.id),
+    );
     // One spare row so there is always room to drop into a column.
     const bandH = TOP + (maxRows + 1) * ROW_H;
     const nodes: Node[] = [
@@ -274,6 +284,7 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
           role: model.role(n.id),
           status: model.status(n.id),
           slot: n.kind === "slot",
+          spec: specReqs.has((n.slot ?? n.fills)?.reqId ?? ""),
           added: n.origin === "prereq",
           picked: !!n.fills,
           moved: !!n.moved,
@@ -411,6 +422,12 @@ export function GraphView({ model, current, onSelect, onMove }: Props) {
               <i className="swatch slot" />
               Choose 1
             </span>
+            {model.plan.specialization !== "none" && (
+              <span>
+                <i className="swatch spec" />
+                {model.plan.specializationTitle} elective
+              </span>
+            )}
             <span>
               <i className="swatch coreq" />
               Coreq

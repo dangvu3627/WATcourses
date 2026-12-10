@@ -23,6 +23,8 @@
   --now-row: #f7fbf7;
   --done-bg: #eef0f2;
   --slot: #8a8a82;
+  --spec: #7c3aed;
+  --spec-bg: #f3efff;
   --warn-bg: #fef3c7;
   --warn-ink: #78350f;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -109,6 +111,10 @@ a:focus-visible {
   background: #fff;
   border: 1px dashed var(--slot);
 }
+.swatch.spec {
+  background: var(--spec-bg);
+  border: 1.5px solid var(--spec);
+}
 .swatch.coreq {
   width: 18px;
   height: 0;
@@ -173,6 +179,11 @@ a:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Specialization electives: a violet tint. Placed before the status rules so a "now" or "done"
+   background still shows; the border rule below follows .slot so it replaces the dashed border. */
+.gnode.spec {
+  background: var(--spec-bg);
+}
 .gnode.now {
   background: #f0faf2;
 }
@@ -184,6 +195,9 @@ a:focus-visible {
 }
 .gnode.added {
   border-style: dotted;
+}
+.gnode.spec {
+  border: 1.5px solid var(--spec);
 }
 .gnode.role-sel {
   background: var(--ink);
@@ -337,6 +351,9 @@ a:focus-visible {
 }
 .gnode.picked {
   border-left: 3px dashed #9a9a92;
+}
+.gnode.picked.spec {
+  border-left: 3px solid var(--spec);
 }
 .pick-row select {
   max-width: 100%;

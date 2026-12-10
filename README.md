@@ -12,6 +12,8 @@ to what you take first, blue lines to what it unlocks (dashed lines are corequis
   the drawer.
 - **"Choose 1" slots**: dashed nodes are choose-from requirements. Click one and pick a course;
   it replaces the slot with its prerequisites and its term, and can be traced like any course.
+  Specialization electives (e.g. AI electives) are violet with a solid border instead, and a course
+  picked into one keeps a violet edge.
 - **Drag and drop**: drag a course to another term column, e.g. STAT 230 from 2A to 1B, or drop
   it onto a course in another term to swap the two. A move is refused, with the reason, if it would:
   - put a course in or before the term of a prerequisite (a corequisite may share the term)
