@@ -450,10 +450,11 @@ body,
 }
 .band-head {
   display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 8px;
-  padding-top: 14px;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-top: 10px;
+  line-height: 1.2;
 }
 .band-head strong {
   font-size: 17px;

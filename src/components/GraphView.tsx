@@ -31,7 +31,7 @@ const NODE_H = 48;
 const COL_W = 156;
 const ROW_H = 62;
 const PAD = 16;
-const TOP = 52;
+const TOP = 64;
 const BAND_PAD = 12;
 
 const elk = new ELK();
@@ -191,7 +191,7 @@ const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
           className={data.load > TERM_LIMIT ? "load over-limit" : "load"}
           title="Courses this term (labs don't count)"
         >
-          {data.load}/{TERM_LIMIT}
+          {data.load}/{TERM_LIMIT} courses
         </span>
       </div>
     </div>
