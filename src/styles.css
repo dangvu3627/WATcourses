@@ -752,4 +752,40 @@ body,
   .focus-layer {
     animation: none;
   }
+/* Drawer: compact meta line and selects that fit the drawer */
+.side-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.side-meta .status-line {
+  margin: 0;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+.side-meta .tag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--ink-2);
+}
+.side .side-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #d9d9d4;
+  min-height: 36px;
+  text-overflow: ellipsis;
+}
+.side .pick-row .side-select {
+  flex: 1 1 0;
+  width: auto;
 }
