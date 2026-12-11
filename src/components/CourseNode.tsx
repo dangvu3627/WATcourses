@@ -1,0 +1,96 @@
+import { memo } from "react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import type { GraphNode } from "../lib/graph";
+import type { FocusRole } from "../lib/focusLayout";
+import type { Model, Role } from "../model";
+
+export const NODE_W = 116;
+export const NODE_H = 48;
+
+export interface CourseNodeData extends Record<string, unknown> {
+  label: string;
+  sub: string;
+  role: Role | FocusRole;
+  status: string;
+  slot: boolean;
+  /** A specialization elective: the slot itself, or a course picked into one. */
+  spec: boolean;
+  added: boolean;
+  picked: boolean;
+  moved: boolean;
+  id: string;
+}
+
+/** Requirement ids of the plan's specialization pools: their slots and picks get the violet look. */
+export function specReqIds(model: Model): Set<string> {
+  return new Set(
+    model.plan.requirements
+      .filter((r) => r.kind === "pool" && r.electiveGroup === "specialization")
+      .map((r) => r.id),
+  );
+}
+
+/** What a box shows for a course or slot. */
+export function courseData(
+  n: GraphNode,
+  model: Model,
+  specReqs: Set<string>,
+  role: Role | FocusRole = model.role(n.id),
+): CourseNodeData {
+  return {
+    id: n.id,
+    label:
+      n.kind === "slot"
+        ? n.slot!.count > 1
+          ? `${n.title.split(" or ")[0]} (${n.slot!.index + 1}/${n.slot!.count})`
+          : n.title.split(",")[0]
+        : n.choice
+          ? `${n.code} ▾`
+          : n.code!,
+    sub: n.kind === "slot" ? "choose 1" : n.title,
+    role,
+    status: model.status(n.id),
+    slot: n.kind === "slot",
+    spec: specReqs.has((n.slot ?? n.fills)?.reqId ?? ""),
+    added: n.origin === "prereq",
+    picked: !!n.fills,
+    moved: !!n.moved,
+  };
+}
+
+export const CourseNode = memo(function CourseNode({
+  data,
+}: NodeProps<Node<CourseNodeData>>) {
+  const cls = [
+    "gnode",
+    `role-${data.role}`,
+    data.status,
+    data.slot && "slot",
+    data.spec && "spec",
+    data.added && "added",
+    data.picked && "picked",
+    data.moved && "moved",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <>
+      <Handle type="target" position={Position.Left} isConnectable={false} />
+      <Handle id="top-in" type="target" position={Position.Top} isConnectable={false} />
+      <Handle id="bottom-in" type="target" position={Position.Bottom} isConnectable={false} />
+      <Handle id="right-in" type="target" position={Position.Right} isConnectable={false} />
+      <button
+        type="button"
+        className={cls}
+        title={`${data.label} · ${data.sub}`}
+        aria-pressed={data.role === "sel"}
+      >
+        {data.label}
+        <small>{data.sub}</small>
+      </button>
+      <Handle type="source" position={Position.Right} isConnectable={false} />
+      <Handle id="top-out" type="source" position={Position.Top} isConnectable={false} />
+      <Handle id="bottom-out" type="source" position={Position.Bottom} isConnectable={false} />
+    </>
+  );
+});

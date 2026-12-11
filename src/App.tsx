@@ -22,6 +22,7 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [notice]);
 
+  const close = useCallback(() => update({ sel: null }), [update]);
   const select = useCallback((id: string) => update({ sel: state.sel === id ? null : id }), [state.sel, update]);
 
   const choose = useCallback(
@@ -157,7 +158,14 @@ export default function App() {
       </header>
 
       <main className="stage">
-        <GraphView model={model} current={state.term} resetKey={resetKey} onSelect={select} onMove={move} />
+        <GraphView
+          model={model}
+          current={state.term}
+          resetKey={resetKey}
+          onSelect={select}
+          onMove={move}
+          onClose={close}
+        />
         {notice && (
           <div className={`toast ${notice.kind}`} role="status">
             {notice.text}
@@ -171,7 +179,7 @@ export default function App() {
           current={state.term}
           onSelect={select}
           onChoose={choose}
-          onClose={() => update({ sel: null })}
+          onClose={close}
           onMoveBack={moveBack}
         />
       </main>

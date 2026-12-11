@@ -11,12 +11,8 @@ import {
 import {
   ReactFlow,
   Controls,
-  Handle,
-  Panel,
-  Position,
   useNodesState,
   useViewport,
-  type Edge,
   type Node,
   type NodeProps,
   type ReactFlowInstance,
@@ -25,10 +21,10 @@ import "@xyflow/react/dist/style.css";
 import ELK from "elkjs/lib/elk.bundled.js";
 import { TERMS, type Term } from "../lib/types";
 import { TERM_LIMIT, termLoad, type PlanGraph } from "../lib/graph";
-import type { Model, Role } from "../model";
+import type { Model } from "../model";
+import { CourseNode, courseData, NODE_H, NODE_W, specReqIds, type CourseNodeData } from "./CourseNode";
+import { FocusTree } from "./FocusTree";
 
-const NODE_W = 116;
-const NODE_H = 48;
 const COL_W = 156;
 const ROW_H = 62;
 const PAD = 16;
@@ -123,76 +119,6 @@ const colAt = (x: number) =>
 /** While dragging: the term column the course is over, and the first column it may go to. */
 const DragOver = createContext<{ over: number; first: number } | null>(null);
 
-interface CourseNodeData extends Record<string, unknown> {
-  label: string;
-  sub: string;
-  role: Role;
-  status: string;
-  slot: boolean;
-  /** A specialization elective: the slot itself, or a course picked into one. */
-  spec: boolean;
-  added: boolean;
-  picked: boolean;
-  moved: boolean;
-  id: string;
-}
-
-const CourseNode = memo(function CourseNode({
-  data,
-}: NodeProps<Node<CourseNodeData>>) {
-  const cls = [
-    "gnode",
-    `role-${data.role}`,
-    data.status,
-    data.slot && "slot",
-    data.spec && "spec",
-    data.added && "added",
-    data.picked && "picked",
-    data.moved && "moved",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return (
-    <>
-      <Handle type="target" position={Position.Left} isConnectable={false} />
-      <Handle
-        id="top-in"
-        type="target"
-        position={Position.Top}
-        isConnectable={false}
-      />
-      <Handle
-        id="bottom-in"
-        type="target"
-        position={Position.Bottom}
-        isConnectable={false}
-      />
-      <button
-        type="button"
-        className={cls}
-        title={`${data.label} · ${data.sub}`}
-        aria-pressed={data.role === "sel"}
-      >
-        {data.label}
-        <small>{data.sub}</small>
-      </button>
-      <Handle type="source" position={Position.Right} isConnectable={false} />
-      <Handle
-        id="top-out"
-        type="source"
-        position={Position.Top}
-        isConnectable={false}
-      />
-      <Handle
-        id="bottom-out"
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-      />
-    </>
-  );
-});
-
 interface BandData extends Record<string, unknown> {
   term: Term;
   index: number;
@@ -270,9 +196,11 @@ interface Props {
   onSelect: (id: string) => void;
   /** Move a course to a term, or swap it with another course. */
   onMove: (id: string, term: Term, swapWith?: string) => void;
+  /** Close the selected course's tree. */
+  onClose: () => void;
 }
 
-export function GraphView({ model, current, resetKey, onSelect, onMove }: Props) {
+export function GraphView({ model, current, resetKey, onSelect, onMove, onClose }: Props) {
   const { graph, selection } = model;
   const planId = model.plan.id;
   const [order, setOrder] = useState<Record<string, number>>(() =>
@@ -312,7 +240,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove }: Props)
     };
   }, [planId, resetKey]);
 
-  const { nodes, edges, load } = useMemo(() => {
+  const { nodes, rows, load } = useMemo(() => {
     const rows: Record<string, number> = {};
     let maxRows = 0;
     for (const t of TERMS) {
@@ -321,13 +249,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove }: Props)
       col.forEach((n, i) => (rows[n.id] = i));
       maxRows = Math.max(maxRows, col.length);
     }
-    // Pools of the plan's specialization: their slots, and the courses picked into them, get
-    // the specialization colour.
-    const specReqs = new Set(
-      model.plan.requirements
-        .filter((r) => r.kind === "pool" && r.electiveGroup === "specialization")
-        .map((r) => r.id),
-    );
+    const specReqs = specReqIds(model);
     const load = termLoad(graph);
     // One spare row so there is always room to drop into a column.
     const bandH = TOP + (maxRows + 1) * ROW_H;
@@ -356,64 +278,15 @@ export function GraphView({ model, current, resetKey, onSelect, onMove }: Props)
           x: colX(TERMS.indexOf(n.term)),
           y: TOP + rows[n.id] * ROW_H,
         },
-        data: {
-          id: n.id,
-          label:
-            n.kind === "slot"
-              ? n.slot!.count > 1
-                ? `${n.title.split(" or ")[0]} (${n.slot!.index + 1}/${n.slot!.count})`
-                : n.title.split(",")[0]
-              : n.choice
-                ? `${n.code} ▾`
-                : n.code!,
-          sub: n.kind === "slot" ? "choose 1" : n.title,
-          role: model.role(n.id),
-          status: model.status(n.id),
-          slot: n.kind === "slot",
-          spec: specReqs.has((n.slot ?? n.fills)?.reqId ?? ""),
-          added: n.origin === "prereq",
-          picked: !!n.fills,
-          moved: !!n.moved,
-        },
+        data: courseData(n, model, specReqs),
         draggable: true,
         selectable: false,
       })),
     ];
-    const sel = selection?.id;
-    const anc = selection?.anc ?? new Set<string>();
-    const desc = selection?.desc ?? new Set<string>();
-    // Lines stay hidden until a course is clicked; then only its chain shows: what to take
-    // first (orange) and what it unlocks (blue).
-    const edges: Edge[] = graph.edges.flatMap((e, i): Edge[] => {
-      const toAnc = sel && (e.to === sel || anc.has(e.to)) && anc.has(e.from);
-      const toDesc =
-        sel && (e.from === sel || desc.has(e.from)) && desc.has(e.to);
-      if (!toAnc && !toDesc) return [];
-      const stroke = toAnc ? "#C2410C" : "#1D4ED8";
-      // Same-term links (corequisites, or prerequisites taken together with consent) run
-      // vertically inside the column instead of looping around it.
-      const a = graph.nodes.get(e.from)!;
-      const b = graph.nodes.get(e.to)!;
-      const sameTerm = a.term === b.term;
-      const down = sameTerm && rows[e.from] < rows[e.to];
-      return [{
-        id: `e${i}`,
-        source: e.from,
-        target: e.to,
-        sourceHandle: sameTerm ? (down ? "bottom-out" : "top-out") : undefined,
-        targetHandle: sameTerm ? (down ? "top-in" : "bottom-in") : undefined,
-        type: sameTerm ? "straight" : "default",
-        zIndex: 0,
-        style: {
-          stroke,
-          strokeWidth: 2.5,
-          strokeDasharray: e.kind === "coreq" ? "5 4" : undefined,
-        },
-        ariaLabel: `${e.from} ${e.kind === "coreq" ? "is a corequisite of" : "is a prerequisite of"} ${e.to}`,
-      }];
-    });
-    return { nodes, edges, load };
-  }, [graph, order, model, selection, current]);
+    return { nodes, rows, load };
+  }, [graph, order, model, current]);
+  // Order inside a term on the board, for the focus tree.
+  const rank = useCallback((id: string) => rows[id] ?? 999, [rows]);
 
   // React Flow moves the dragged node in this local copy; every drop snaps back to the layout
   // computed from the plan, which then reflects the move if it was allowed.
@@ -486,7 +359,6 @@ export function GraphView({ model, current, resetKey, onSelect, onMove }: Props)
           key={model.plan.id}
           nodes={rfNodes}
           proOptions={{ hideAttribution: true }}
-          edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
           onNodeDragStart={() => (drops.current = {})}
@@ -504,36 +376,41 @@ export function GraphView({ model, current, resetKey, onSelect, onMove }: Props)
           zoomOnScroll={false}
           zoomOnDoubleClick={false}
         >
-          <Panel position="bottom-left" className="legend-panel">
-            <span>
-              <i className="swatch anc" />
-              Take first
-            </span>
-            <span>
-              <i className="swatch desc" />
-              Unlocks
-            </span>
-            <span>
-              <i className="swatch slot" />
-              Choose 1
-            </span>
-            {model.plan.specialization !== "none" && (
-              <span>
-                <i className="swatch spec" />
-                {model.plan.specializationTitle} elective
-              </span>
-            )}
-            <span>
-              <i className="swatch coreq" />
-              Coreq
-            </span>
-            <span className="hint">
-              Click a course to see its lines · drag to another term · drop on a course to swap
-            </span>
-          </Panel>
           <TermHeaders loads={load} current={current} />
           <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
+        {selection && (
+          <FocusTree model={model} current={current} rank={rank} onSelect={onSelect} onClose={onClose} />
+        )}
+        <div className="legend-panel">
+          <span>
+            <i className="swatch anc" />
+            Take first
+          </span>
+          <span>
+            <i className="swatch desc" />
+            Unlocks
+          </span>
+          <span>
+            <i className="swatch slot" />
+            Choose 1
+          </span>
+          {model.plan.specialization !== "none" && (
+            <span>
+              <i className="swatch spec" />
+              {model.plan.specializationTitle} elective
+            </span>
+          )}
+          <span>
+            <i className="swatch coreq" />
+            Corequisite
+          </span>
+          <span className="hint">
+            {selection
+              ? "Click a course in the tree to follow it · Esc or click outside to close"
+              : "Click a course to see its tree · drag to another term · drop on a course to swap"}
+          </span>
+        </div>
       </div>
     </DragOver.Provider>
   );
