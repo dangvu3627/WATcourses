@@ -688,6 +688,13 @@ body,
   z-index: 8;
 }
 
+/* With the side panel open, keep the legend clear of it (panel is 360px + 12px margin). */
+@media (min-width: 641px) {
+  :root:has(aside.side) .graph-fill > .legend-panel {
+    max-width: calc(100% - 420px);
+  }
+}
+
 /* ---------- Focus layer: the selected course's tree over the shaded board ---------- */
 .focus-layer {
   position: absolute;

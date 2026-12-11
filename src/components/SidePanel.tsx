@@ -84,9 +84,11 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
           >
             {node.choice.options.map((o) => (
               <option key={o} value={o}>
-                {o} · {catalog.courses[o]?.title ?? ''}
+                {o}
+                {node.choice!.from === 'plan' && alsoText(model.alsoFor(o, node.reqId)) ? ' ×2' : ''}
+                {node.choice!.restricted?.includes(o) ? ' ⚠' : ''} · {catalog.courses[o]?.title ?? ''}
                 {o === node.choice!.defaultCode ? ' (default)' : ''}
-                {node.choice!.restricted?.includes(o) ? ' ⚠ restricted' : ''}
+                {node.choice!.restricted?.includes(o) ? ' · restricted' : ''}
                 {node.choice!.from === 'plan' && alsoText(model.alsoFor(o, node.reqId)) ? ` · ${alsoText(model.alsoFor(o, node.reqId))}` : ''}
               </option>
             ))}
@@ -130,7 +132,8 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
             >
               {openOptions(node.fills, node.code, onPath).map((o) => (
                 <option key={o} value={o}>
-                  {o} · {catalog.courses[o]?.title ?? ''}
+                  {o}
+                  {alsoText(model.alsoFor(o, node.fills!.reqId)) ? ' ×2' : ''} · {catalog.courses[o]?.title ?? ''}
                   {alsoText(model.alsoFor(o, node.fills!.reqId)) ? ` · ${alsoText(model.alsoFor(o, node.fills!.reqId))}` : ''}
                 </option>
               ))}
