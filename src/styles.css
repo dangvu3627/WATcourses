@@ -705,7 +705,10 @@ body,
 .focus-shade {
   position: absolute;
   inset: 0;
-  background: rgba(31, 41, 55, 0.28);
+  /* Wash the Board out rather than darken it: it stays readable behind the tree. */
+  background: rgba(246, 246, 242, 0.72);
+  backdrop-filter: blur(1.5px) saturate(0.4);
+  -webkit-backdrop-filter: blur(1.5px) saturate(0.4);
 }
 .focus-flow {
   position: absolute;
@@ -714,9 +717,11 @@ body,
 .focus-card {
   position: relative;
   border-radius: 14px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1px solid var(--line);
-  box-shadow: 0 18px 48px rgba(17, 24, 39, 0.22);
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08);
   cursor: default;
 }
 .focus-band {
@@ -731,7 +736,7 @@ body,
   line-height: 1.2;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: #fafaf7;
+  background: rgba(240, 240, 234, 0.55);
   transition: background 120ms, border-color 120ms;
 }
 .focus-band .load {
