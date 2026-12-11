@@ -405,6 +405,12 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
             <i className="swatch coreq" />
             Corequisite
           </span>
+          {[...model.graph.nodes.keys()].some((id) => model.warnings(id).length > 0) && (
+            <span>
+              <i className="swatch warn" />
+              Warning
+            </span>
+          )}
           <span className="hint">
             {selection
               ? "Click a course in the tree to follow it · Esc or click outside to close"

@@ -752,6 +752,8 @@ body,
   .focus-layer {
     animation: none;
   }
+}
+
 /* Drawer: compact meta line and selects that fit the drawer */
 .side-meta {
   display: flex;
@@ -788,4 +790,38 @@ body,
 .side .pick-row .side-select {
   flex: 1 1 0;
   width: auto;
+}
+
+/* ---------- Warnings: same-term prerequisite, restricted course ---------- */
+:root {
+  --warn: #d97706;
+}
+.toast.warn {
+  background: var(--warn-bg);
+  color: #78350f;
+  border: 1px solid #fcd34d;
+  box-shadow: 0 8px 24px rgba(120, 53, 15, 0.12);
+}
+.gnode.warn {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px var(--warn);
+}
+.gnode.warn::before {
+  content: "!";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.swatch.warn {
+  border: 2px solid var(--warn);
+  background: var(--warn-bg);
 }

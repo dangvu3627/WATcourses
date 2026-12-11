@@ -7,8 +7,11 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
 
 1. **Should a 4xx pool slot default to a course?** The app leaves pool slots unfilled: a dashed
    "Choose 1" card. Clicking it lists the options, and clicking an option traces it.
+   **Decided:** keep this design.
 2. **Should enriched variants ever be the default?** The app never defaults to CS 145/146 or
    MATH 145/146/147/148, but every dropdown lets you switch to them.
+   **Decided:** an enriched course (CS 145/146, MATH 145–148, any "E" course such as CS 240E) is
+   never a default, for plan choices or prerequisite dropdowns. A test checks every plan.
 3. **Should the filter hide courses gated by level?** The app does not hide by level. A level rule
    only sets the earliest term in which a course can be placed.
 
@@ -19,6 +22,8 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
 5. **MATH 137/138 over MATH 127/128.** The CS checklists and suggested sequences name MATH 137/138.
    The Calendar does not restrict MATH 127, so this override is the app's choice. MATH 127 stays
    available in the dropdown.
+   **Decided:** default to the course the degree names (the checklist or sequence), over the
+   lowest catalog number.
 6. **AMATH 242 for the BMath "one of" numerical-computation option** follows the lowest-number rule
    unchanged; confirm this is intended.
 
@@ -31,14 +36,22 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
    Management Engineering and MTE 120 to Mechatronics. Every option is closed to CS students, so
    the app keeps both, flags them "Restricted in Calendar", and defaults to MTE 120 by the
    catalog-number rule.
+   **Decided:** flag a warning but let the student choose. Every option of a plan's "one of" stays
+   in its dropdown, restricted ones marked "⚠ restricted"; a restricted course gets an amber "!" on
+   its box and a warning in the side panel. Pool electives the plan doesn't name are still hidden
+   when restricted.
 9. **ECE 423** is required by the Digital Hardware checklist, but the Calendar restricts it to
    Software Engineering and BASc students. It stays on the path with a warning. This conflicts with
    the acceptance check "no course restricted to another faculty's students appears anywhere": a
    course the plan *names* is shown and flagged, not hidden. Only courses the plan does not name
    are hidden.
+   **Decided:** keep it on the path with a warning (amber "!" on the box, warning in the side panel).
 10. **CS 350 and ECE 222 both fall in 3A** in the Digital Hardware sequence, but ECE 222 is a
     prerequisite of CS 350. The build reports this as a warning, not an error, because it is not
     a strictly earlier term. A student would need to take ECE 222 first or get consent.
+    **Decided:** a course may sit in the same term as its prerequisite (the plan's own or after a
+    move). Both boxes get an amber "!", the side panel and the move message say so. A course before
+    its prerequisite is still refused. Corequisites in the same term are fine.
 11. **ENGL 119.** The 2026–present checklist says ENGL 119 moves to Communication List 1, but the
     2026–27 Calendar still lists it in List 2. The app follows the Calendar.
 12. **CS 450 / ECE 320.** The checklist suggests this choice can also count toward a CS 4xx slot.
@@ -106,7 +119,7 @@ courses count.
       unknown, so they don't lower a slot's floor.
     - CS 499T (Honours Thesis) lists only a program restriction, so the "CS 440–498, CS 499T,
       CO 487 or STAT 440" slot has no floor and can move to any term. In practice a thesis
-      needs a supervisor's consent late in the degree. Should it have a floor?
+      needs a supervisor's consent late in the degree. **Decided:** resolved, no floor.
     - AI electives start at 2B: CO 367 needs CO 250, which needs first-year math.
 
 ## Data source

@@ -15,6 +15,7 @@ import {
   type GraphNode,
   type PlanGraph,
   type Status,
+  sameTermWarnings,
 } from './lib/graph';
 import { courseEligibility, studentFromPlan } from './lib/eligibility';
 import { describe, splitReq } from './lib/reqTree';
@@ -85,6 +86,8 @@ export interface Model {
   /** The plan's own term for a course or slot (a suggestion, not a rule). */
   suggested: (id: string) => { term: Term; yearLevel?: number } | null;
   role: (id: string) => Role;
+  /** Warnings for a course: restricted by the Calendar, or in the same term as a prerequisite. */
+  warnings: (id: string) => string[];
   selection: Selection | null;
   electives: ElectiveGroup[];
   electiveCount: number;
@@ -274,6 +277,14 @@ export function useModel(state: AppState): Model {
 
   const restrictedRequired = useMemo(() => [...graph.nodes.values()].filter((n) => n.restrictedNote), [graph]);
 
+  const warningMap = useMemo(() => {
+    const m = sameTermWarnings(graph);
+    for (const n of graph.nodes.values()) {
+      if (n.restrictedNote) m.set(n.id, [`Restricted: ${n.restrictedNote.join('; ')}`, ...(m.get(n.id) ?? [])]);
+    }
+    return m;
+  }, [graph]);
+
   const counts = useMemo(() => {
     let now = 0;
     let openNext = 0;
@@ -302,6 +313,7 @@ export function useModel(state: AppState): Model {
     earliest: (id) => earliestTerm(graph, catalog, id, planGraph.nodes.get(id)?.term),
     suggested: (id) => suggestedTerm(planGraph, catalog, id),
     role,
+    warnings: (id) => warningMap.get(id) ?? [],
     selection,
     electives,
     electiveCount,

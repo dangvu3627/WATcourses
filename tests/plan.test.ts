@@ -1,5 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TERMS, type Catalog, type Plan } from '../src/lib/types';
 import { compareByCatalogNumber, choiceKey } from '../src/lib/codes';
@@ -17,6 +17,9 @@ import {
   suggestedTerm,
   termLoad,
   TERM_LIMIT,
+  sameTermWarnings,
+  isEnriched,
+  defaultOption,
 } from '../src/lib/graph';
 
 const root = join(import.meta.dirname, '..');
@@ -272,7 +275,27 @@ group('moving courses between terms', () => {
 
   it('still refuses a 400-level course before its prerequisites (CS 486 needs CS 341)', () => {
     const ai = plan('bcs--artificial-intelligence');
-    expect(checkMoves(ai, catalog, {}, {}, { 'CS 486': '3A' }).join(' ')).toMatch(/CS 486 needs CS 341 first/);
+    expect(resolvePlan(ai, catalog).nodes.get('CS 341')!.term).toBe('3A');
+    expect(checkMoves(ai, catalog, {}, {}, { 'CS 486': '2B' }).join(' ')).toMatch(/CS 486 needs CS 341 first/);
+  });
+
+  it('allows a course in the same term as its prerequisite, flagged on both (CS 486 with CS 341)', () => {
+    const ai = plan('bcs--artificial-intelligence');
+    expect(checkMoves(ai, catalog, {}, {}, { 'CS 486': '3A' })).toEqual([]);
+    const w = sameTermWarnings(resolvePlan(ai, catalog, {}, { terms: { 'CS 486': '3A' } }));
+    expect(w.get('CS 486')).toContain('Same term as its prerequisite CS 341');
+    expect(w.get('CS 341')).toContain('Same term as CS 486, which needs it');
+  });
+
+  it("flags the plan's own same-term pair (ECE 222 and CS 350 in Digital Hardware 3A)", () => {
+    const w = sameTermWarnings(resolvePlan(DH, catalog));
+    expect(w.get('CS 350')).toContain('Same term as its prerequisite ECE 222');
+  });
+
+  it('does not flag a corequisite in the same term (CS 136 with CS 136L)', () => {
+    const w = sameTermWarnings(resolvePlan(NONE, catalog));
+    expect(w.has('CS 136L')).toBe(false);
+    expect(w.has('CS 136')).toBe(false);
   });
 
   it('does not count labs toward the term load (CS 136L in 1B)', () => {
@@ -284,6 +307,41 @@ group('moving courses between terms', () => {
 
   it('keeps old problems from blocking an unrelated move (CS 350 and ECE 222 both in 3A)', () => {
     expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '1B' })).toEqual([]);
+  });
+});
+
+group('defaults', () => {
+  it('never defaults to an enriched course, on any program or specialization', () => {
+    const ids = readdirSync(join(root, 'data', 'plans')).filter((f) => f.includes('--') && f.endsWith('.json')).map((f) => f.slice(0, -5));
+    expect(ids.length).toBeGreaterThan(10);
+    for (const p of ids.map(plan)) {
+      const g = resolvePlan(p, catalog);
+      for (const n of g.nodes.values()) {
+        if (n.choice) expect(isEnriched(n.choice.defaultCode), `${p.id}: ${n.choice.key}`).toBe(false);
+        if (n.code && n.choice) expect(isEnriched(n.code), `${p.id}: ${n.code}`).toBe(false);
+      }
+    }
+  });
+
+  it('defaults to the course the degree names, over the lowest number (MATH 137 over MATH 127)', () => {
+    const g = resolvePlan(NONE, catalog);
+    expect(g.nodes.has('MATH 137')).toBe(true);
+    expect(g.nodes.has('MATH 127')).toBe(false);
+    expect(defaultOption('MATH 137', ['MATH 127', 'MATH 137', 'MATH 147'])).toBe('MATH 137');
+    expect(defaultOption(undefined, ['MATH 127', 'MATH 137'])).toBe('MATH 127');
+    expect(defaultOption('CS 145', ['CS 145', 'CS 135'])).toBe('CS 135');
+    expect(isEnriched('CS 240E')).toBe(true);
+    expect(isEnriched('CS 240')).toBe(false);
+  });
+});
+
+group('restricted courses', () => {
+  it('keeps restricted "one of" options pickable, marked, and flags the pick (GENE 123 / MTE 120)', () => {
+    const g = resolvePlan(DH, catalog);
+    const n = [...g.nodes.values()].find((x) => x.choice?.options.includes('MTE 120'))!;
+    expect(n.choice!.options).toEqual(expect.arrayContaining(['GENE 123', 'MTE 120']));
+    expect(n.restrictedNote?.length).toBeGreaterThan(0);
+    expect(g.nodes.get('ECE 423')?.restrictedNote?.length).toBeGreaterThan(0);
   });
 });
 

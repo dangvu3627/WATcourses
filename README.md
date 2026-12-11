@@ -22,7 +22,7 @@ per term. The board itself has no lines; click a course to see its tree.
   picked into one keeps a violet edge.
 - **Drag and drop**: drag a course to another term column, e.g. STAT 230 from 2A to 1B, or drop
   it onto a course in another term to swap the two. A move is refused, with the reason, if it would:
-  - put a course in or before the term of a prerequisite (a corequisite may share the term)
+  - put a course before the term of a prerequisite
   - leave a later course without its prerequisite
   - break the course's Calendar "Level at least" rule
   - put a "Choose 1" slot, such as an AI elective, before the soonest term any of its options
@@ -37,6 +37,11 @@ per term. The board itself has no lines; click a course to see its tree.
   A term may hold more than the usual **5 courses**: the move goes through, a short note says so,
   and the header count turns red (e.g. `6/5 courses`). Labs such as CS 136L don't count toward
   the 5.
+
+  A course may share a term with its prerequisite (e.g. CS 245 moved into 1B with CS 136, or
+  Digital Hardware's own ECE 222 and CS 350 in 3A): both boxes get an amber **!**, and the move
+  note and drawer say you'd need consent to take them together. Corequisites in the same term
+  are not flagged.
 
   Each column header shows the term and its count (e.g. `1B` over `4/5 courses`) and stays pinned
   at the top while you scroll. A move only touches the columns involved: the course lands at the
@@ -96,10 +101,12 @@ Calendar questions that are still open, and the choices the app makes for now, a
 
 - **Eligibility.** A course is hidden if its Calendar rules shut out your program, e.g. "Enrolled
   in H-Software Engineering" or "Not enrolled in BCS". A required course that is closed to you is
-  still shown, with a warning.
-- **"One of" defaults.** The lowest catalog number wins, with ties broken alphabetically by
-  subject. A plan overrides this only where the Calendar or the checklist says so (CS 135, MATH
-  137/138); every override shows its reason.
+  still shown, with an amber **!** and a warning in the drawer. Every option of a plan's "one of"
+  stays in its dropdown, restricted ones marked "⚠ restricted", so you can still pick one.
+- **"One of" defaults.** The course the degree names (checklist or sequence) wins, e.g. CS 135,
+  MATH 137/138; otherwise the lowest catalog number, with ties broken alphabetically by subject.
+  An enriched course (CS 145/146, MATH 145–148, "E" courses such as CS 240E) is never the
+  default, but every dropdown offers it.
 - **Prerequisites the plan doesn't name** are added to the path automatically. Where a
   prerequisite accepts several courses, the one already on your path is used.
 - **Computed terms.** A course with no suggested term goes in the earliest term after all its

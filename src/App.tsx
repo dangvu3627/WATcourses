@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TERMS, type Term } from './lib/types';
 import { catalog, programs, specializationsFor } from './data';
-import { checkMoves, resolvePlan, termLoad, TERM_LIMIT } from './lib/graph';
+import { checkMoves, resolvePlan, sameTermPrereqs, termLoad, TERM_LIMIT } from './lib/graph';
 
-type Notice = { text: string; kind: 'error' | 'info' };
+type Notice = { text: string; kind: 'error' | 'info' | 'warn' };
 import { useUrlState } from './urlState';
 import { useModel } from './model';
 import { GraphView } from './components/GraphView';
@@ -56,21 +56,31 @@ export default function App() {
         return sug && TERMS.indexOf(t) < TERMS.indexOf(sug.term);
       });
       // Allowed past the usual load: a light note, the header count turns red.
+      const g1 = resolvePlan(model.plan, catalog, state.choices, { terms: after });
       const before = termLoad(model.graph);
-      const loads = termLoad(resolvePlan(model.plan, catalog, state.choices, { terms: after }));
+      const loads = termLoad(g1);
       const heavy = TERMS.find((t) => loads[t] > TERM_LIMIT && loads[t] > before[t]);
       const heavyText = heavy ? `${heavy} now has ${loads[heavy]} courses (usual load is ${TERM_LIMIT}).` : '';
+      // Allowed in the same term as a prerequisite: a warning, both boxes get flagged.
+      const name = (g: typeof g1, c: string) => g.nodes.get(c)?.code ?? g.nodes.get(c)?.title ?? c;
+      const had = new Set(sameTermPrereqs(model.graph).map((p) => `${p.prereq}>${p.course}`));
+      const clash = sameTermPrereqs(g1).find((p) => !had.has(`${p.prereq}>${p.course}`));
+      const clashText = clash
+        ? `${name(g1, clash.course)} is now in the same term as its prerequisite ${name(g1, clash.prereq)} (${clash.term}). You'd need consent to take them together.`
+        : '';
+      const parts: string[] = [];
       if (early) {
         const [c, t] = early;
         const sug = model.suggested(c)!;
-        const name = model.graph.nodes.get(c)?.code ?? model.graph.nodes.get(c)?.title ?? c;
-        setNotice({
-          kind: 'info',
-          text: `${name} moved to ${t}. Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}, but nothing in the Calendar stops you taking it earlier.${heavyText ? ` ${heavyText}` : ''}`,
-        });
-      } else if (heavyText) {
-        setNotice({ kind: 'info', text: heavyText });
-      } else setNotice(null);
+        parts.push(
+          clash
+            ? `${name(model.graph, c)} moved to ${t} (suggested ${sug.term}).`
+            : `${name(model.graph, c)} moved to ${t}. Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}, but nothing in the Calendar stops you taking it earlier.`,
+        );
+      }
+      if (clashText) parts.push(clashText);
+      if (heavyText) parts.push(heavyText);
+      setNotice(parts.length ? { kind: clash ? 'warn' : 'info', text: parts.join(' ') } : null);
       update({ moves: after });
     },
     [state.moves, state.choices, model, update],

@@ -18,6 +18,8 @@ export interface CourseNodeData extends Record<string, unknown> {
   added: boolean;
   picked: boolean;
   moved: boolean;
+  /** Warnings shown as an amber "!" (restricted course, same-term prerequisite). */
+  warn: string[];
   id: string;
 }
 
@@ -55,6 +57,7 @@ export function courseData(
     added: n.origin === "prereq",
     picked: !!n.fills,
     moved: !!n.moved,
+    warn: model.warnings(n.id),
   };
 }
 
@@ -70,6 +73,7 @@ export const CourseNode = memo(function CourseNode({
     data.added && "added",
     data.picked && "picked",
     data.moved && "moved",
+    data.warn.length > 0 && "warn",
   ]
     .filter(Boolean)
     .join(" ");
@@ -82,7 +86,7 @@ export const CourseNode = memo(function CourseNode({
       <button
         type="button"
         className={cls}
-        title={`${data.label} · ${data.sub}`}
+        title={[`${data.label} · ${data.sub}`, ...data.warn].join("\n")}
         aria-pressed={data.role === "sel"}
       >
         {data.label}

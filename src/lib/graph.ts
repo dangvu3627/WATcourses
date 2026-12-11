@@ -19,6 +19,8 @@ export interface Choice {
   defaultReason?: string;
   /** Where the choice comes from: a plan requirement or a prerequisite rule. */
   from: 'plan' | 'prereq';
+  /** Options the Calendar restricts to other students: offered, with a warning. */
+  restricted?: CourseCode[];
 }
 
 export interface GraphNode {
@@ -97,6 +99,23 @@ export const isExtraCourse = (code: CourseCode | undefined) => !!code && /\d{3}L
 const termIndex = (t: Term) => TERMS.indexOf(t);
 const termAt = (i: number): Term => TERMS[Math.max(0, Math.min(TERMS.length - 1, i))];
 
+/**
+ * Enriched (advanced) variants: CS 145/146, MATH 145–148 and the "E" courses such as CS 240E.
+ * They are always offered but never the default.
+ */
+export function isEnriched(code: CourseCode): boolean {
+  return /^(CS 14[56]|MATH 14[5-8])$/.test(code) || /^[A-Z]+ \d{3}E$/.test(code);
+}
+
+/**
+ * The default of a "one of": the course the degree names (the plan's `default`) when it is offered,
+ * otherwise the lowest catalog number. An enriched variant is never the default.
+ */
+export function defaultOption(named: CourseCode | undefined, list: CourseCode[]): CourseCode {
+  if (named && list.includes(named) && !isEnriched(named)) return named;
+  return list.find((c) => !isEnriched(c)) ?? list[0];
+}
+
 /** Order options the "one of" default way: lowest catalog number, then subject. */
 export function defaultOrder(options: CourseCode[]): CourseCode[] {
   return [...options].sort(compareByCatalogNumber);
@@ -150,14 +169,24 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
   };
   const title = (code: CourseCode) => course(code)?.title ?? '(not in the Calendar)';
 
-  /** Eligible options of a choice; hides the rest. Falls back to all options when none is eligible. */
-  const filterOptions = (options: CourseCode[], where: string): { list: CourseCode[]; restricted: boolean } => {
+  /**
+   * Options of a choice. Pools keep only eligible options and hide the rest. A plan's "one of" keeps
+   * every option (eligible ones first) so a student can still pick a restricted one, with a warning.
+   * Falls back to all options when none is eligible.
+   */
+  const filterOptions = (
+    options: CourseCode[],
+    where: string,
+    keepRestricted = false,
+  ): { list: CourseCode[]; eligible: CourseCode[]; restricted: CourseCode[] } => {
     const known = options.filter((c) => course(c));
     options.filter((c) => !course(c)).forEach((c) => unknown.add(c));
-    const ok = known.filter((c) => elig(c).eligible);
-    if (ok.length === 0) return { list: defaultOrder(known.length ? known : options), restricted: known.length > 0 };
-    known.filter((c) => !elig(c).eligible).forEach((c) => hide(c, where));
-    return { list: defaultOrder(ok), restricted: false };
+    const ok = defaultOrder(known.filter((c) => elig(c).eligible));
+    const bad = defaultOrder(known.filter((c) => !elig(c).eligible));
+    if (ok.length === 0) return { list: defaultOrder(known.length ? known : options), eligible: [], restricted: bad };
+    if (keepRestricted) return { list: [...ok, ...bad], eligible: ok, restricted: bad };
+    bad.forEach((c) => hide(c, where));
+    return { list: ok, eligible: ok, restricted: [] };
   };
 
   /** Earliest term of a course the student picked for a slot: the slot's own term. */
@@ -184,8 +213,8 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
         restrictedNote: e.eligible ? undefined : e.reasons,
       });
     } else if (req.kind === 'oneOf') {
-      const { list, restricted } = filterOptions(req.options, `${req.group}: ${req.options.join(' / ')}`);
-      const preferred = req.default && list.includes(req.default) ? req.default : list[0];
+      const { list, eligible, restricted } = filterOptions(req.options, `${req.group}: ${req.options.join(' / ')}`, true);
+      const preferred = defaultOption(req.default, eligible.length ? eligible : list);
       const key = choiceKey(req.options);
       const chosen = pick(key, list, preferred);
       const e = elig(chosen);
@@ -208,9 +237,10 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
                 defaultCode: preferred,
                 defaultReason: preferred === req.default ? req.defaultReason : undefined,
                 from: 'plan',
+                restricted: restricted.length ? restricted : undefined,
               }
             : undefined,
-        restrictedNote: restricted ? e.reasons : undefined,
+        restrictedNote: e.eligible || !course(chosen) ? undefined : e.reasons,
       });
     } else if (req.kind === 'pool') {
       const options = poolOptions(req, catalog, plan);
@@ -366,13 +396,14 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
     if (simple && need === 1) {
       const options = defaultOrder(usable.map((b) => (b as { code: string }).code));
       const key = choiceKey(options);
-      const chosen = pick(key, options, options[0]);
+      const preferred = defaultOption(undefined, options);
+      const chosen = pick(key, options, preferred);
       const grade = (usable.find((b) => (b as { code: string }).code === chosen) as { minGrade?: number }).minGrade;
       return [
         {
           code: chosen,
           minGrade: grade,
-          choice: options.length > 1 ? { key, options, chosen, defaultCode: options[0], from: 'prereq' } : undefined,
+          choice: options.length > 1 ? { key, options, chosen, defaultCode: preferred, from: 'prereq' } : undefined,
         },
       ];
     }
@@ -383,6 +414,9 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
       const na = coursesIn(a).filter((c) => !nodes.has(c)).length;
       const nb = coursesIn(b).filter((c) => !nodes.has(c)).length;
       if (na !== nb) return na - nb;
+      const ea = coursesIn(a).some(isEnriched) ? 1 : 0;
+      const eb = coursesIn(b).some(isEnriched) ? 1 : 0;
+      if (ea !== eb) return ea - eb;
       return compareByCatalogNumber(coursesIn(a)[0], coursesIn(b)[0]);
     });
     return ranked.slice(0, need).flatMap(select);
@@ -576,6 +610,21 @@ export function sameTermPrereqs(graph: PlanGraph): { course: string; prereq: str
     .map((e) => ({ course: e.to, prereq: e.from, term: graph.nodes.get(e.to)!.term }));
 }
 
+/**
+ * Warnings per node for prerequisites placed in the same term as the course that needs them:
+ * allowed (a student may get consent), but both boxes are flagged. Corequisites are fine.
+ */
+export function sameTermWarnings(graph: PlanGraph): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const add = (id: string, msg: string) => out.set(id, [...(out.get(id) ?? []), msg]);
+  const label = (id: string) => graph.nodes.get(id)?.code ?? graph.nodes.get(id)?.title ?? id;
+  for (const { course, prereq } of sameTermPrereqs(graph)) {
+    add(course, `Same term as its prerequisite ${label(prereq)}`);
+    add(prereq, `Same term as ${label(course)}, which needs it`);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Moving courses between terms
 
@@ -677,8 +726,9 @@ export function earliestTerm(
     for (const e of graph.edges) {
       if (e.to !== id || e.from === id) continue;
       const p = graph.nodes.get(e.from)!;
-      const t = termIndex(p.term) + (e.kind === 'coreq' ? 0 : 1);
-      if (t > best.t) best = { t, reason: `it needs ${p.code ?? p.title} (${p.term}) ${e.kind === 'coreq' ? 'in the same term or earlier' : 'first'}` };
+      // A prerequisite in the same term is allowed (flagged as a warning, see sameTermPrereqs).
+      const t = termIndex(p.term);
+      if (t > best.t) best = { t, reason: `it needs ${p.code ?? p.title} (${p.term}) ${e.kind === 'coreq' ? 'in the same term or earlier' : 'no later than the same term'}` };
     }
   } else if (n.slot && n.slot.options.length) {
     const of = calendarEarliest(graph, catalog);
@@ -755,7 +805,7 @@ export function checkMoves(
         .filter((e) => {
           const a = termIndex(g.nodes.get(e.from)!.term);
           const b = termIndex(g.nodes.get(e.to)!.term);
-          return e.kind === 'coreq' ? a > b : a >= b;
+          return a > b;
         })
         .map((e) => [`${e.from}>${e.to}`, e] as const),
     );

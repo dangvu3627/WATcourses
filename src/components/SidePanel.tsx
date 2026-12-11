@@ -83,6 +83,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
               <option key={o} value={o}>
                 {o} · {catalog.courses[o]?.title ?? ''}
                 {o === node.choice!.defaultCode ? ' (default)' : ''}
+                {node.choice!.restricted?.includes(o) ? ' ⚠ restricted' : ''}
               </option>
             ))}
           </select>
@@ -130,6 +131,15 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
       )}
 
       {node?.restrictedNote && <div className="warn-box">Restricted: {node.restrictedNote.join('; ')}. Ask a CS advisor.</div>}
+      {node &&
+        model
+          .warnings(node.id)
+          .filter((w) => w.startsWith('Same term'))
+          .map((w) => (
+            <div key={w} className="warn-box">
+              {w} ({node.term}). Needs consent to take together.
+            </div>
+          ))}
 
       {!slot && course && (
         <>
