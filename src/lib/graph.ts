@@ -90,11 +90,27 @@ export interface ResolveOptions {
   terms?: Record<string, Term>;
 }
 
-/** The usual course load per term; more is allowed but flagged. Labs such as CS 136L don't count. */
-export const TERM_LIMIT = 5;
+/** The usual load per term in units (five 0.5-unit courses); more is allowed but flagged. */
+export const TERM_UNITS = 2.5;
 
-/** A lab or other add-on course that doesn't count toward the term load (CS 136L, BIOL 130L). */
-export const isExtraCourse = (code: CourseCode | undefined) => !!code && /\d{3}L$/.test(code);
+/** Units when the Calendar gives none: 0.25 for a lab (CS 136L), else 0.5. */
+const fallbackUnits = (code: CourseCode) => (/\d{3}L$/.test(code) ? 0.25 : 0.5);
+
+/** A course's units: the Calendar's value, else the fallback rule. */
+export function courseUnits(catalog: Catalog, code: CourseCode): number {
+  return catalog.courses[code]?.units ?? fallbackUnits(code);
+}
+
+/** Units of a node: its course, or for a "Choose 1" slot the units its options share (0.5 when they differ). */
+export function nodeUnits(catalog: Catalog, node: GraphNode): number {
+  if (node.code) return courseUnits(catalog, node.code);
+  const opts = node.slot?.options ?? [];
+  const values = new Set(opts.map((c) => courseUnits(catalog, c)));
+  return values.size === 1 ? [...values][0] : 0.5;
+}
+
+/** "2.5", "3.0", "2.75": units as the Calendar writes them. */
+export const formatUnits = (u: number) => (Number.isInteger(u * 2) ? u.toFixed(1) : String(u));
 
 const termIndex = (t: Term) => TERMS.indexOf(t);
 const termAt = (i: number): Term => TERMS[Math.max(0, Math.min(TERMS.length - 1, i))];
@@ -628,10 +644,25 @@ export function sameTermWarnings(graph: PlanGraph): Map<string, string[]> {
 // ---------------------------------------------------------------------------
 // Moving courses between terms
 
-/** Courses per term, compared with TERM_LIMIT (slots count; labs don't). */
-export function termLoad(graph: PlanGraph): Record<Term, number> {
-  const load = Object.fromEntries(TERMS.map((t) => [t, 0])) as Record<Term, number>;
-  for (const n of graph.nodes.values()) if (!isExtraCourse(n.code)) load[n.term]++;
+export interface TermLoad {
+  /** Total units, compared with TERM_UNITS. */
+  units: number;
+  /** Courses and slots in the term, labs included. */
+  courses: number;
+  /** Courses that aren't 0.5 units, such as CS 136L (0.25) or MTE 120 (0.75). */
+  odd: { id: string; label: string; units: number }[];
+}
+
+/** Load per term in units, with the courses that aren't 0.5 units. */
+export function termLoad(graph: PlanGraph, catalog: Catalog): Record<Term, TermLoad> {
+  const load = Object.fromEntries(TERMS.map((t): [Term, TermLoad] => [t, { units: 0, courses: 0, odd: [] }])) as Record<Term, TermLoad>;
+  for (const n of graph.nodes.values()) {
+    const u = nodeUnits(catalog, n);
+    const l = load[n.term];
+    l.units += u;
+    l.courses++;
+    if (u !== 0.5) l.odd.push({ id: n.id, label: n.code ?? n.title, units: u });
+  }
   return load;
 }
 
@@ -783,7 +814,7 @@ export function suggestedTerm(
 /**
  * Why a set of moves can't be made, in plain words; empty when it can. A move is refused when it
  * puts a course in or before the term of something it needs (a corequisite may share the term),
- * or below the course's Calendar level. A term may go past TERM_LIMIT (it is only flagged). Problems that were already in
+ * or below the course's Calendar level. A term may go past TERM_UNITS (it is only flagged). Problems that were already in
  * the plan before the move (e.g. CS 350 with ECE 222 in 3A) are not blamed on it.
  */
 export function checkMoves(

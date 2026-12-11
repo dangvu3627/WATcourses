@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TERMS, type Term } from './lib/types';
 import { catalog, programs, specializationsFor } from './data';
-import { checkMoves, resolvePlan, sameTermPrereqs, termLoad, TERM_LIMIT } from './lib/graph';
+import { checkMoves, formatUnits, resolvePlan, sameTermPrereqs, termLoad, TERM_UNITS } from './lib/graph';
 
 type Notice = { text: string; kind: 'error' | 'info' | 'warn' };
 import { useUrlState } from './urlState';
@@ -57,10 +57,12 @@ export default function App() {
       });
       // Allowed past the usual load: a light note, the header count turns red.
       const g1 = resolvePlan(model.plan, catalog, state.choices, { terms: after });
-      const before = termLoad(model.graph);
-      const loads = termLoad(g1);
-      const heavy = TERMS.find((t) => loads[t] > TERM_LIMIT && loads[t] > before[t]);
-      const heavyText = heavy ? `${heavy} now has ${loads[heavy]} courses (usual load is ${TERM_LIMIT}).` : '';
+      const before = termLoad(model.graph, catalog);
+      const loads = termLoad(g1, catalog);
+      const heavy = TERMS.find((t) => loads[t].units > TERM_UNITS && loads[t].units > before[t].units);
+      const heavyText = heavy
+        ? `${heavy} now has ${formatUnits(loads[heavy].units)} units (usual load is ${formatUnits(TERM_UNITS)}).`
+        : '';
       // Allowed in the same term as a prerequisite: a warning, both boxes get flagged.
       const name = (g: typeof g1, c: string) => g.nodes.get(c)?.code ?? g.nodes.get(c)?.title ?? c;
       const had = new Set(sameTermPrereqs(model.graph).map((p) => `${p.prereq}>${p.course}`));

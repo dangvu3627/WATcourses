@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import type { GraphNode } from "../lib/graph";
+import { formatUnits, nodeUnits, type GraphNode } from "../lib/graph";
+import { catalog } from "../data";
 import type { FocusRole } from "../lib/focusLayout";
 import type { Model, Role } from "../model";
 
@@ -22,6 +23,8 @@ export interface CourseNodeData extends Record<string, unknown> {
   warn: string[];
   /** Other categories the course could also count toward, e.g. "Upper-year CS elective". */
   also: string[];
+  /** Units, when not the usual 0.5 (CS 136L is 0.25): shown as a small tag. */
+  units: number | null;
   id: string;
 }
 
@@ -61,6 +64,7 @@ export function courseData(
     moved: !!n.moved,
     warn: model.warnings(n.id),
     also: model.overlaps(n.id).map((a) => a.label),
+    units: nodeUnits(catalog, n) === 0.5 ? null : nodeUnits(catalog, n),
   };
 }
 
@@ -99,6 +103,11 @@ export const CourseNode = memo(function CourseNode({
         {data.also.length > 0 && (
           <span className="also-badge" aria-label={`Also counts for ${data.also.join(", ")}`}>
             ×2
+          </span>
+        )}
+        {data.units !== null && (
+          <span className="units-tag" title={`${formatUnits(data.units)} units (most courses are 0.5)`}>
+            {formatUnits(data.units)}
           </span>
         )}
         {data.label}

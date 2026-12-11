@@ -108,6 +108,14 @@ interface KualiCourse {
   prerequisites?: string;
   corequisites?: string;
   antirequisites?: string;
+  /** Course weight, e.g. { value: "0.25" } for a lab. */
+  credits?: { value?: string; credits?: { min?: string; max?: string } };
+}
+
+/** Units (course weight) from a Kuali course page: 0.5 for most courses, 0.25 for labs. */
+function kualiUnits(d: KualiCourse): number | undefined {
+  const v = parseFloat(d.credits?.value ?? d.credits?.credits?.max ?? '');
+  return Number.isNaN(v) ? undefined : v;
 }
 
 /** Remove markup noise that carries no meaning: comments, inline styles, link targets, credit counts. */
@@ -183,6 +191,7 @@ async function fetchCalendar(plans: Plan[]): Promise<void> {
       id: d.id,
       pid: d.pid,
       title: d.title,
+      units: kualiUnits(d),
       description: d.description,
       prerequisites: compactHtml(d.prerequisites),
       corequisites: compactHtml(d.corequisites),

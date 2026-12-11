@@ -20,7 +20,8 @@ import {
 import "@xyflow/react/dist/style.css";
 import ELK from "elkjs/lib/elk.bundled.js";
 import { TERMS, type Term } from "../lib/types";
-import { TERM_LIMIT, termLoad, type PlanGraph } from "../lib/graph";
+import { formatUnits, TERM_UNITS, termLoad, type PlanGraph, type TermLoad } from "../lib/graph";
+import { catalog } from "../data";
 import type { Model } from "../model";
 import { CourseNode, courseData, NODE_H, NODE_W, specReqIds, type CourseNodeData } from "./CourseNode";
 import { FocusTree } from "./FocusTree";
@@ -123,7 +124,6 @@ interface BandData extends Record<string, unknown> {
   term: Term;
   index: number;
   current: boolean;
-  load: number;
   height: number;
 }
 
@@ -139,6 +139,13 @@ const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
   );
 });
 
+/** Header tooltip: the load, and the courses that aren't 0.5 units. */
+function loadTitle(l: TermLoad): string {
+  const head = `${formatUnits(l.units)} of the usual ${formatUnits(TERM_UNITS)} units`;
+  if (!l.odd.length) return `${head}. Every course is 0.5 units.`;
+  return `${head}. Not 0.5 units: ${l.odd.map((o) => `${o.label} (${o.units})`).join(", ")}.`;
+}
+
 /** Height of the pinned header strip, in canvas units (it scales with zoom). */
 const HEAD_H = 52;
 
@@ -146,7 +153,7 @@ const HEAD_H = 52;
  * Term headers pinned to the top of the graph: they follow the canvas sideways and with zoom, but
  * not when it scrolls down, so the term and its course count stay in view.
  */
-function TermHeaders({ loads, current }: { loads: Record<Term, number>; current: Term }) {
+function TermHeaders({ loads, current }: { loads: Record<Term, TermLoad>; current: Term }) {
   const { x, zoom } = useViewport();
   const drag = useContext(DragOver);
   return (
@@ -173,10 +180,10 @@ function TermHeaders({ loads, current }: { loads: Record<Term, number>; current:
             >
               <strong className="display">{t}</strong>
               <span
-                className={loads[t] > TERM_LIMIT ? "load over-limit" : "load"}
-                title="Courses this term (labs don't count)"
+                className={loads[t].units > TERM_UNITS ? "load over-limit" : "load"}
+                title={loadTitle(loads[t])}
               >
-                {loads[t]}/{TERM_LIMIT} courses
+                {formatUnits(loads[t].units)} units · {loads[t].courses} course{loads[t].courses === 1 ? "" : "s"}
               </span>
             </div>
           );
@@ -250,7 +257,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
       maxRows = Math.max(maxRows, col.length);
     }
     const specReqs = specReqIds(model);
-    const load = termLoad(graph);
+    const load = termLoad(graph, catalog);
     // One spare row so there is always room to drop into a column.
     const bandH = TOP + (maxRows + 1) * ROW_H;
     const nodes: Node[] = [
@@ -262,7 +269,6 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
           term: t,
           index: i,
           current: t === current,
-          load: load[t],
           height: bandH,
         },
         draggable: false,

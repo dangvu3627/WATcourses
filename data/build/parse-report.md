@@ -46,6 +46,7 @@ Anything listed below keeps its raw text in the app's side panel.
 
 ## Build warnings
 
+- 11 courses have no Calendar unit value; the app assumes 0.5 (0.25 for labs)
 - bcs--digital-hardware: CS 350 and its prerequisite ECE 222 are both in 3A
 - bcs--digital-hardware: plan requires MTE 120, but the Calendar restricts it: Level at least 1B Mechatronics Engineering
 - bcs--digital-hardware: plan requires ECE 423, but the Calendar restricts it: Level at least 4A BASc/BSE

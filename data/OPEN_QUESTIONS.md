@@ -106,13 +106,17 @@ courses count.
 
 ## Term load
 
-24. **Which courses count toward the 5-course load?** A term may go over 5 (the header count turns
-    red); nothing is refused. The source data has no unit values, so the
-    app counts every course and every "Choose 1" slot in a term, except labs: course numbers that
-    end in "L", such as CS 136L. Should other 0.25-unit or 0-unit courses (PD, COOP, seminars)
-    also be left out, and should the limit be in units (2.5) instead of courses?
-25. **Plans that start above the load.** Digital Hardware puts 5 courses in 4A by default. Over 5
-    is only flagged in red, never refused, for a plan's own sequence or for a move.
+24. **Decided: the load is counted in Calendar units.** Each course's units come from the
+    Calendar (`credits` on its Kuali page, stored as `units` in `data/snapshot/calendar-courses.json`
+    and carried into the catalog for either source). The usual load is 2.5 units; a term over that
+    turns red but nothing is refused. Courses that aren't 0.5 units: the labs BIOL 130L, BIOL 240L,
+    CHEM 120L, CHEM 123L, CHEM 262L, CS 136L, KIN 104L, KIN 121L, KIN 221L, SYDE 192L (0.25) and
+    MTE 120 (0.75). Eleven courses aren't in the Calendar (the Laurier "W" courses, the EMLS/ENGL
+    "R" variants, SYDE 182 and 192); they count as 0.5, or 0.25 if the code ends in L. A "Choose 1"
+    slot counts the units its options share, else 0.5. No PD or COOP course is on any plan.
+25. **Plans that start above the load.** Some plans put more than 2.5 units in a term by default
+    (Bioinformatics 1A with two labs is 3.5; Business 1A is 4.5). Over 2.5 is only flagged in red,
+    never refused, for a plan's own sequence or for a move.
 26. **How early can a course be moved?** Only Calendar rules block a move: prerequisites on the
     path, a "Level at least" rule, and for a slot the soonest any option could be taken. That
     term follows prerequisite chains through the catalog, taking the path's branch of a "one of"

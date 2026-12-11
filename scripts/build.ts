@@ -95,6 +95,22 @@ if (useApi) {
   }
 }
 
+// Units come from the Calendar snapshot for either source: the Open Data text has no course weight.
+{
+  const calPath = join(SNAP, 'calendar-courses.json');
+  const cal = existsSync(calPath) ? JSON.parse(readFileSync(calPath, 'utf8')) : { courses: [] };
+  const units = new Map<string, number>(
+    cal.courses.filter((c: { units?: number }) => typeof c.units === 'number').map((c: { code: string; units: number }) => [c.code, c.units]),
+  );
+  let missing = 0;
+  for (const c of Object.values(courses)) {
+    const u = units.get(c.code);
+    if (u !== undefined) c.units = u;
+    else missing++;
+  }
+  if (missing) warnings.push(`${missing} courses have no Calendar unit value; the app assumes 0.5 (0.25 for labs)`);
+}
+
 const catalog: Catalog = {
   generatedAt: new Date().toISOString(),
   source: useApi ? 'openapi' : 'calendar',

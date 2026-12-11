@@ -860,3 +860,22 @@ body,
   color: #6b7280;
   font-size: 12px;
 }
+/* Units tag: courses that aren't 0.5 units (CS 136L is 0.25), so a busy term's load adds up. */
+.gnode .units-tag {
+  position: absolute;
+  bottom: -7px;
+  left: -6px;
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid #c9c9c2;
+  background: #fff;
+  color: #55554e;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  z-index: 1;
+}
+.drawer-units {
+  color: var(--muted, #6b6b63);
+  font-weight: 500;
+}

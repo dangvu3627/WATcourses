@@ -16,7 +16,9 @@ import {
   earliestTerm,
   suggestedTerm,
   termLoad,
-  TERM_LIMIT,
+  TERM_UNITS,
+  courseUnits,
+  nodeUnits,
   sameTermWarnings,
   isEnriched,
   defaultOption,
@@ -231,14 +233,15 @@ group('moving courses between terms', () => {
     expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '3A' }).join(' ')).toMatch(/CS 240 needs STAT 230 first/);
   });
 
-  it(`allows a ${TERM_LIMIT + 1}th course in a term (only flagged), and a swap`, () => {
-    // 1B: CS 136, CS 136L (lab, not counted), MATH 136, MATH 138, a communication slot = 4.
-    expect(termLoad(resolvePlan(DH, catalog))['1B']).toBe(4);
+  it(`allows a term past ${TERM_UNITS} units (only flagged), and a swap`, () => {
+    // 1B: CS 136, MATH 136, MATH 138, a communication slot (0.5 each) and CS 136L (0.25) = 2.25.
+    expect(termLoad(resolvePlan(DH, catalog), catalog)['1B']).toMatchObject({ units: 2.25, courses: 5 });
     const full = { 'STAT 230': '1B' } as const;
     expect(checkMoves(DH, catalog, {}, {}, full)).toEqual([]);
     const six = { ...full, 'MTE 120': '1B' } as const;
     expect(checkMoves(DH, catalog, {}, full, six)).toEqual([]);
-    expect(termLoad(resolvePlan(DH, catalog, {}, { terms: six }))['1B']).toBe(TERM_LIMIT + 1);
+    // + STAT 230 (0.5) + MTE 120 (0.75) = 3.5 units in 7 courses.
+    expect(termLoad(resolvePlan(DH, catalog, {}, { terms: six }), catalog)['1B']).toMatchObject({ units: 3.5, courses: 7 });
     // Swap: MTE 120 into 1B, STAT 230 back to 2A.
     expect(checkMoves(DH, catalog, {}, full, { 'STAT 230': '2A', 'MTE 120': '1B' })).toEqual([]);
   });
@@ -298,11 +301,35 @@ group('moving courses between terms', () => {
     expect(w.has('CS 136')).toBe(false);
   });
 
-  it('does not count labs toward the term load (CS 136L in 1B)', () => {
+  it('counts the term load in Calendar units (CS 136L is 0.25)', () => {
+    expect(courseUnits(catalog, 'CS 136L')).toBe(0.25);
+    expect(courseUnits(catalog, 'MTE 120')).toBe(0.75);
+    expect(courseUnits(catalog, 'CS 136')).toBe(0.5);
+    // Not in the Calendar: the fallback rule (0.5, or 0.25 for a code ending in L).
+    expect(catalog.courses['CS 460W']?.units).toBeUndefined();
+    expect(courseUnits(catalog, 'CS 460W')).toBe(0.5);
     const g = resolvePlan(NONE, catalog);
     const in1B = [...g.nodes.values()].filter((n) => n.term === '1B');
-    expect(in1B.some((n) => n.code === 'CS 136L')).toBe(true);
-    expect(termLoad(g)['1B']).toBe(in1B.length - 1);
+    const load = termLoad(g, catalog)['1B'];
+    expect(load.courses).toBe(in1B.length);
+    expect(load.units).toBe(0.5 * (in1B.length - 1) + 0.25);
+    expect(load.odd).toEqual([{ id: 'CS 136L', label: 'CS 136L', units: 0.25 }]);
+  });
+
+  it('gives a "Choose 1" slot the units its options share, else 0.5', () => {
+    const g = resolvePlan(NONE, catalog);
+    const slot = [...g.nodes.values()].find((n) => n.kind === 'slot')!;
+    expect(nodeUnits(catalog, slot)).toBe(0.5);
+    const labs = { ...slot, slot: { ...slot.slot!, options: ['CS 136L', 'BIOL 130L'] } };
+    expect(nodeUnits(catalog, labs)).toBe(0.25);
+    const mixed = { ...slot, slot: { ...slot.slot!, options: ['CS 136L', 'CS 136'] } };
+    expect(nodeUnits(catalog, mixed)).toBe(0.5);
+  });
+
+  it('keeps every default CS plan within the usual load in 1B (CS 136L on top of four courses)', () => {
+    for (const id of ['bcs--none', 'bcs--digital-hardware', 'bmath--none']) {
+      expect(termLoad(resolvePlan(plan(id), catalog), catalog)['1B'].units).toBeLessThanOrEqual(TERM_UNITS);
+    }
   });
 
   it('keeps old problems from blocking an unrelated move (CS 350 and ECE 222 both in 3A)', () => {

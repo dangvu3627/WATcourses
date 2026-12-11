@@ -2,7 +2,7 @@ import { TERMS, type Term } from '../lib/types';
 import { corequisites, describe, splitReq } from '../lib/reqTree';
 import type { Model } from '../model';
 import { catalog } from '../data';
-import type { SlotInfo } from '../lib/graph';
+import { courseUnits, formatUnits, nodeUnits, type SlotInfo } from '../lib/graph';
 import { alsoText } from '../lib/overlap';
 
 /** Options a slot can still take: its own pick plus anything not already on the path. */
@@ -33,6 +33,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
   const chip = node ? (node.origin === 'prereq' ? 'Prerequisite of your plan' : node.fills ? `Your pick · ${node.fills.title}` : node.group) : 'Elective option';
   const onPath = (c: string) => model.graph.nodes.has(c);
   const coreqs = !slot && course ? corequisites(course.code, catalog) : [];
+  const units = node ? nodeUnits(catalog, node) : course ? courseUnits(catalog, course.code) : null;
 
   let statusLine = '';
   if (slot) statusLine = '';
@@ -56,9 +57,10 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
         <span className="chip">{chip}</span>
         <h2 className="display sel-code">{heading}</h2>
         {!slot && <p style={{ fontWeight: 500 }}>{course?.title ?? node?.title}</p>}
-        {(s.term || statusLine) && (
+        {(s.term || statusLine || units !== null) && (
           <p className="side-meta">
             {s.term && <strong>{s.term}</strong>}
+            {units !== null && <span className="drawer-units">{formatUnits(units)} units</span>}
             {node?.moved && <span className="tag">moved{sugTerm ? ` · suggested ${sugTerm}` : ''}</span>}
             {node?.moved && (
               <button type="button" className="link-btn" onClick={() => onMoveBack(node.id)}>

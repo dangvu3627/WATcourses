@@ -37,16 +37,19 @@ per term. The board itself has no lines; click a course to see its tree.
   from 1B to 1A. A short note then says so, and the drawer shows "Suggested: 1B. Nothing in the
   Calendar stops you taking it earlier."
 
-  A term may hold more than the usual **5 courses**: the move goes through, a short note says so,
-  and the header count turns red (e.g. `6/5 courses`). Labs such as CS 136L don't count toward
-  the 5.
+  The term load is counted in **units** from the Calendar: most courses are 0.5, labs such as
+  CS 136L are 0.25, MTE 120 is 0.75. The usual load is 2.5 units. A term may go over: the move goes
+  through, a short note says so (e.g. "1B now has 3.0 units (usual load is 2.5)"), and the header
+  turns red. Courses that aren't 0.5 units carry a small tag (`0.25`) in the corner, the drawer
+  shows each course's units, and hovering a header lists that term's odd-unit courses. A "Choose 1"
+  slot counts the units its options share, else 0.5.
 
   A course may share a term with its prerequisite (e.g. CS 245 moved into 1B with CS 136, or
   Digital Hardware's own ECE 222 and CS 350 in 3A): both boxes get an amber **!**, and the move
   note and drawer say you'd need consent to take them together. Corequisites in the same term
   are not flagged.
 
-  Each column header shows the term and its count (e.g. `1B` over `4/5 courses`) and stays pinned
+  Each column header shows the term and its count (e.g. `1B` over `2.25 units · 5 courses`) and stays pinned
   at the top while you scroll. A move only touches the columns involved: the course lands at the
   row you dropped it on, and every other course keeps its place. "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term, and
   "Move back" in the drawer undoes one.
@@ -125,7 +128,7 @@ Calendar questions that are still open, and the choices the app makes for now, a
 **Change from the spec's UI:** the spec asked for three views (Degree path, Tree graph and
 Electives) next to a side panel. At the user's request the app now shows only the tree graph, full
 screen, with the trace in a drawer. Choices and slot picks moved into that drawer, and drag and
-drop plus a 5-course load count per term (red when over) were added.
+drop plus a load count per term (red when over 2.5 units) were added.
 
 ## Stack
 

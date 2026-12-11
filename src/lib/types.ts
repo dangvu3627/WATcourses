@@ -27,6 +27,8 @@ export interface Course {
   catalogNumber: string;
   title: string;
   description?: string;
+  /** Course weight from the Calendar: 0.5 for most courses, 0.25 for labs. Missing when unknown. */
+  units?: number;
   /** Raw requisite text as the source published it (API text, or text extracted from Calendar markup). */
   requisiteText: string;
   /** Parsed tree: prerequisites, corequisites, antirequisites and restrictions under one `all`. */
