@@ -11,11 +11,14 @@ per term. The board itself has no lines; click a course to see its tree.
   line that skips a term passes through a free lane in that column. The tree works like the board:
   drag a course to another term or onto a course to swap, with the same rules, striping and
   warnings, and the board underneath moves with it. Click a course in the tree to follow it; press
-  Esc, click outside the tree or close the drawer to go back to the board. A side drawer lists the chain in term order, unlocks, corequisites,
-  antirequisites, grade minimums, how many courses are left, and the Calendar's raw text.
-- **Corequisites**: the drawer lists a course's corequisites with their term on your plan (CS 136
-  shows CS 136L; CS 136L shows "one of" CS 136 or CS 146). A course that names this one as a
-  corequisite without being named back shows under "Taken with". Click one to jump to it.
+  Esc, click outside the tree or close the side panel to go back to the board.
+- **Side panel**: kept to what the boxes can't show: the course code and title, a warning when
+  the course is restricted or shares a term with its prerequisite (the amber **!**), the picker
+  for a "one of" choice or a "Choose 1" slot, and "Also counts toward". Prerequisites and
+  corequisites are in the Focus view; grade minimums and units are tags on the boxes.
+- **Min. grade**: a course whose prerequisite needs a grade carries a `Min. 60%` tag in its
+  bottom-right corner (CS 136: 60% in CS 135). It follows the branch your plan takes, so CS 136
+  after CS 145 has no tag. Hover the box to see which prerequisite it applies to.
 - **Fits two categories (×2)**: a course that fills one requirement and also fits another (CS 450
   for Digital Hardware is also an upper-year CS elective) gets a ×2 badge, an "Also counts toward"
   note in the drawer, and "also counts for …" in the pickers. It is still counted once.
@@ -37,13 +40,11 @@ per term. The board itself has no lines; click a course to see its tree.
 
   Only Calendar rules block a move. A course's suggested term (where the plan puts it, or its
   year, e.g. a 200-level course in 2A) is a suggestion: you can move it earlier, e.g. COMMST 223
-  from 1B to 1A. An allowed move shows no pop-up: the box gets a "moved" tag, and the drawer shows
-  "moved · suggested 1B" with "Move back".
+  from 1B to 1A. An allowed move shows no pop-up: the box gets a "moved" tag.
 
   The term load is counted in **units** from the Calendar: most courses are 0.5, labs such as
   CS 136L are 0.25, MTE 120 is 0.75. The usual load is 2.5 units. A term may go over: the move goes
-  through and the header turns red (hover it for the load). Courses that aren't 0.5 units carry a small tag (`0.25`) in the corner, the drawer
-  shows each course's units, and hovering a header lists that term's odd-unit courses. A "Choose 1"
+  through and the header turns red (hover it for the load). Courses that aren't 0.5 units carry a small tag (`0.25`) in the corner, and hovering a header lists that term's odd-unit courses. A "Choose 1"
   slot counts the units its options share, else 0.5.
 
   A course may share a term with its prerequisite (e.g. CS 245 moved into 1B with CS 136, or
@@ -59,8 +60,7 @@ per term. The board itself has no lines; click a course to see its tree.
   screen. On a wide screen it doesn't move at all; on a phone it pans sideways (and down, if the
   board is taller than the screen). The course tree works the same way: fitted, centred and fixed,
   panning within the card only when it is wider than the screen. A move only touches the columns involved: the course lands at the
-  row you dropped it on, and every other course keeps its place. "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term, and
-  "Move back" in the drawer undoes one.
+  row you dropped it on, and every other course keeps its place. "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term,.
 
 Every setting (program, specialization, term, selected course, picks and moves) is stored in the
 URL, so you can share a view as a link.
