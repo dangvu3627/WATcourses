@@ -6,10 +6,12 @@ per term. The board itself has no lines; click a course to see its tree.
 
 - **Trace**: click a course and its whole tree opens on a layer above the shaded board: everything
   you must take first (orange lines), what it leads to (blue lines) and its corequisites (yellow
-  boxes, dotted yellow line). The tree has its own term columns, and is laid out so no box overlaps
-  another and no line runs through a box: a line that skips a term passes through a free lane in
-  that column. Click a course in the tree to follow it; press Esc, click outside the tree or close
-  the drawer to go back to the board. A side drawer lists the chain in term order, unlocks, corequisites,
+  boxes, dotted yellow line). The tree shows all eight terms (narrower where it has nothing, each
+  with its units), and is laid out so no box overlaps another and no line runs through a box: a
+  line that skips a term passes through a free lane in that column. The tree works like the board:
+  drag a course to another term or onto a course to swap, with the same rules, striping and
+  warnings, and the board underneath moves with it. Click a course in the tree to follow it; press
+  Esc, click outside the tree or close the drawer to go back to the board. A side drawer lists the chain in term order, unlocks, corequisites,
   antirequisites, grade minimums, how many courses are left, and the Calendar's raw text.
 - **Corequisites**: the drawer lists a course's corequisites with their term on your plan (CS 136
   shows CS 136L; CS 136L shows "one of" CS 136 or CS 146). A course that names this one as a
@@ -24,7 +26,8 @@ per term. The board itself has no lines; click a course to see its tree.
   Specialization electives (e.g. AI electives) are violet with a solid border instead, and a course
   picked into one keeps a violet edge.
 - **Drag and drop**: drag a course to another term column, e.g. STAT 230 from 2A to 1B, or drop
-  it onto a course in another term to swap the two. A move is refused, with the reason, if it would:
+  it onto a course in another term to swap the two. A move is refused, with a short pop-up saying
+  why (hover it for the full reason), if it would:
   - put a course before the term of a prerequisite
   - leave a later course without its prerequisite
   - break the course's Calendar "Level at least" rule
@@ -34,23 +37,28 @@ per term. The board itself has no lines; click a course to see its tree.
 
   Only Calendar rules block a move. A course's suggested term (where the plan puts it, or its
   year, e.g. a 200-level course in 2A) is a suggestion: you can move it earlier, e.g. COMMST 223
-  from 1B to 1A. A short note then says so, and the drawer shows "Suggested: 1B. Nothing in the
-  Calendar stops you taking it earlier."
+  from 1B to 1A. An allowed move shows no pop-up: the box gets a "moved" tag, and the drawer shows
+  "moved · suggested 1B" with "Move back".
 
   The term load is counted in **units** from the Calendar: most courses are 0.5, labs such as
   CS 136L are 0.25, MTE 120 is 0.75. The usual load is 2.5 units. A term may go over: the move goes
-  through, a short note says so (e.g. "1B now has 3.0 units (usual load is 2.5)"), and the header
-  turns red. Courses that aren't 0.5 units carry a small tag (`0.25`) in the corner, the drawer
+  through and the header turns red (hover it for the load). Courses that aren't 0.5 units carry a small tag (`0.25`) in the corner, the drawer
   shows each course's units, and hovering a header lists that term's odd-unit courses. A "Choose 1"
   slot counts the units its options share, else 0.5.
 
   A course may share a term with its prerequisite (e.g. CS 245 moved into 1B with CS 136, or
-  Digital Hardware's own ECE 222 and CS 350 in 3A): both boxes get an amber **!**, and the move
-  note and drawer say you'd need consent to take them together. Corequisites in the same term
+  Digital Hardware's own ECE 222 and CS 350 in 3A): both boxes get an amber **!**, and the drawer
+  says you'd need consent to take them together. Corequisites in the same term
   are not flagged.
 
   Each column header shows the term and its count (e.g. `1B` over `2.25 units · 5 courses`) and stays pinned
-  at the top while you scroll. A move only touches the columns involved: the course lands at the
+  at the top.
+
+  **The view stays put.** Zoom is fixed at the size that fits the eight terms across (at most 100%,
+  at least 55%), and the board can only be panned within itself, so nothing can be pushed off
+  screen. On a wide screen it doesn't move at all; on a phone it pans sideways (and down, if the
+  board is taller than the screen). The course tree works the same way: fitted, centred and fixed,
+  panning within the card only when it is wider than the screen. A move only touches the columns involved: the course lands at the
   row you dropped it on, and every other course keeps its place. "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term, and
   "Move back" in the drawer undoes one.
 

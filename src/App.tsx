@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TERMS, type Term } from './lib/types';
 import { catalog, programs, specializationsFor } from './data';
-import { checkMoves, formatUnits, resolvePlan, sameTermPrereqs, termLoad, TERM_UNITS } from './lib/graph';
+import { checkMoves } from './lib/graph';
+import { shortProblem } from './lib/drop';
 
-type Notice = { text: string; kind: 'error' | 'info' | 'warn' };
+type Notice = { text: string; kind: 'error'; detail?: string };
+
+const refusal = (text: string): Notice => ({ kind: 'error', text: shortProblem(text), detail: text });
 import { useUrlState } from './urlState';
 import { useModel } from './model';
 import { GraphView } from './components/GraphView';
@@ -46,43 +49,12 @@ export default function App() {
       if (swapWith) after[swapWith] = model.graph.nodes.get(id)!.term;
       const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
       if (problems.length) {
-        setNotice({ text: problems[0], kind: 'error' });
+        setNotice(refusal(problems[0]));
         return;
       }
-      // Allowed but earlier than the plan suggests: say so, without calling it a problem.
-      const early = Object.entries(after).find(([c, t]) => {
-        if (state.moves[c] === t) return false;
-        const sug = model.suggested(c);
-        return sug && TERMS.indexOf(t) < TERMS.indexOf(sug.term);
-      });
-      // Allowed past the usual load: a light note, the header count turns red.
-      const g1 = resolvePlan(model.plan, catalog, state.choices, { terms: after });
-      const before = termLoad(model.graph, catalog);
-      const loads = termLoad(g1, catalog);
-      const heavy = TERMS.find((t) => loads[t].units > TERM_UNITS && loads[t].units > before[t].units);
-      const heavyText = heavy
-        ? `${heavy} now has ${formatUnits(loads[heavy].units)} units (usual load is ${formatUnits(TERM_UNITS)}).`
-        : '';
-      // Allowed in the same term as a prerequisite: a warning, both boxes get flagged.
-      const name = (g: typeof g1, c: string) => g.nodes.get(c)?.code ?? g.nodes.get(c)?.title ?? c;
-      const had = new Set(sameTermPrereqs(model.graph).map((p) => `${p.prereq}>${p.course}`));
-      const clash = sameTermPrereqs(g1).find((p) => !had.has(`${p.prereq}>${p.course}`));
-      const clashText = clash
-        ? `${name(g1, clash.course)} is now in the same term as its prerequisite ${name(g1, clash.prereq)} (${clash.term}). You'd need consent to take them together.`
-        : '';
-      const parts: string[] = [];
-      if (early) {
-        const [c, t] = early;
-        const sug = model.suggested(c)!;
-        parts.push(
-          clash
-            ? `${name(model.graph, c)} moved to ${t} (suggested ${sug.term}).`
-            : `${name(model.graph, c)} moved to ${t}. Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}, but nothing in the Calendar stops you taking it earlier.`,
-        );
-      }
-      if (clashText) parts.push(clashText);
-      if (heavyText) parts.push(heavyText);
-      setNotice(parts.length ? { kind: clash ? 'warn' : 'info', text: parts.join(' ') } : null);
+      // Allowed: no pop-up. The boxes say what's off (amber "!", red units header, "moved" tag)
+      // and the drawer explains it.
+      setNotice(null);
       update({ moves: after });
     },
     [state.moves, state.choices, model, update],
@@ -93,7 +65,7 @@ export default function App() {
       const after = { ...state.moves };
       delete after[id];
       const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
-      if (problems.length) setNotice({ text: problems[0], kind: 'error' });
+      if (problems.length) setNotice(refusal(problems[0]));
       else update({ moves: after });
     },
     [state.moves, state.choices, model.plan, update],
@@ -179,7 +151,7 @@ export default function App() {
           onClose={close}
         />
         {notice && (
-          <div className={`toast ${notice.kind}`} role="status">
+          <div className={`toast ${notice.kind}`} role="status" title={notice.detail}>
             {notice.text}
             <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
               ×

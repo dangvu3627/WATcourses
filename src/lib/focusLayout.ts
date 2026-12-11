@@ -70,6 +70,9 @@ export interface FocusOptions {
   rowGap: number;
   /** Height kept free for a line crossing a column. */
   laneH: number;
+  /** Show every term, so a course can be dragged to any of them; empty terms get this width. */
+  allTerms?: boolean;
+  emptyW?: number;
 }
 
 export const FOCUS_DEFAULTS: FocusOptions = { nodeW: 116, nodeH: 48, colGap: 68, rowGap: 16, laneH: 10 };
@@ -88,8 +91,11 @@ export interface FocusRoute<E> {
 }
 
 export interface FocusLayout<E> {
+  /** Columns: the terms in the tree, or all eight with allTerms. */
   terms: Term[];
   colX: number[];
+  /** Width of each column (narrower for an empty term). */
+  colW: number[];
   pos: Record<string, { x: number; y: number }>;
   routes: FocusRoute<E>[];
   width: number;
@@ -112,6 +118,8 @@ export function focusLayout<E extends { from: string; to: string }>(
   edges: E[],
   opt: FocusOptions = FOCUS_DEFAULTS,
 ): FocusLayout<E> {
+  // Layers are the terms that hold a course; with allTerms the empty ones are drawn as narrow
+  // columns between them, and lines simply cross those.
   const terms = TERMS.filter((t) => nodes.some((n) => n.term === t));
   const layerOf = new Map(nodes.map((n) => [n.id, terms.indexOf(n.term)]));
   const layers: Item[][] = terms.map(() => []);
@@ -252,7 +260,12 @@ export function focusLayout<E extends { from: string; to: string }>(
       bottom = Math.max(bottom, center.get(it.id)! + it.h / 2);
     }
   if (!Number.isFinite(top)) top = bottom = 0;
-  const colX = terms.map((_, i) => i * (opt.nodeW + opt.colGap));
+  const cols = opt.allTerms ? [...TERMS] : terms;
+  const colW = cols.map((t) => (terms.includes(t) ? opt.nodeW : (opt.emptyW ?? opt.nodeW)));
+  const colsX: number[] = [];
+  cols.forEach((_, i) => colsX.push(i ? colsX[i - 1] + colW[i - 1] + opt.colGap : 0));
+  /** x of a layer (an occupied term). */
+  const colX = terms.map((t) => colsX[cols.indexOf(t)]);
   const pos: Record<string, { x: number; y: number }> = {};
   for (const n of nodes)
     pos[n.id] = { x: colX[layerOf.get(n.id)!], y: Math.round(center.get(n.id)! - opt.nodeH / 2 - top) };
@@ -274,11 +287,29 @@ export function focusLayout<E extends { from: string; to: string }>(
     }),
   ];
   return {
-    terms,
-    colX,
+    terms: cols,
+    colX: colsX,
+    colW,
     pos,
     routes,
-    width: colX.length ? colX[colX.length - 1] + opt.nodeW : 0,
+    width: colsX.length ? colsX[colsX.length - 1] + colW[colW.length - 1] : 0,
     height: Math.round(bottom - top),
   };
+}
+
+/**
+ * The column a dragged box is over: the one whose span (half a gap either side) holds the box's
+ * centre, else the nearest. colX/colW as returned by focusLayout.
+ */
+export function columnAt(colX: number[], colW: number[], centerX: number): number {
+  let best = 0;
+  let bestD = Infinity;
+  colX.forEach((x, i) => {
+    const d = centerX < x ? x - centerX : centerX > x + colW[i] ? centerX - x - colW[i] : 0;
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
 }

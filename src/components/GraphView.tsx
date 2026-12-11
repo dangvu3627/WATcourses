@@ -1,5 +1,4 @@
 import {
-  createContext,
   memo,
   useCallback,
   useContext,
@@ -10,7 +9,6 @@ import {
 } from "react";
 import {
   ReactFlow,
-  Controls,
   useNodesState,
   useViewport,
   type Node,
@@ -25,6 +23,9 @@ import { catalog } from "../data";
 import type { Model } from "../model";
 import { CourseNode, courseData, NODE_H, NODE_W, specReqIds, type CourseNodeData } from "./CourseNode";
 import { FocusTree } from "./FocusTree";
+import { DragOver, dragClasses, useCourseDrag } from "./courseDrag";
+import { useSize } from "./useSize";
+import { MIN_READABLE } from "./viewLimits";
 
 const COL_W = 156;
 const ROW_H = 62;
@@ -117,8 +118,6 @@ const CONTENT_W = colX(TERMS.length - 1) + NODE_W + BAND_PAD + PAD;
 const colAt = (x: number) =>
   Math.max(0, Math.min(TERMS.length - 1, Math.round((x - PAD) / COL_W)));
 
-/** While dragging: the term column the course is over, and the first column it may go to. */
-const DragOver = createContext<{ over: number; first: number } | null>(null);
 
 interface BandData extends Record<string, unknown> {
   term: Term;
@@ -129,11 +128,9 @@ interface BandData extends Record<string, unknown> {
 
 const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
   const drag = useContext(DragOver);
-  const over = drag?.over === data.index;
-  const blocked = !!drag && data.index < drag.first;
   return (
     <div
-      className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && blocked ? " full" : ""}${blocked ? " blocked" : ""}`}
+      className={`band${data.current ? " current" : ""}${dragClasses(drag, data.index)}`}
       style={{ width: NODE_W + BAND_PAD * 2, height: data.height }}
     />
   );
@@ -160,17 +157,7 @@ function TermHeaders({ loads, current }: { loads: Record<Term, TermLoad>; curren
     <div className="term-heads" style={{ height: HEAD_H * zoom }}>
       <div style={{ transform: `translateX(${x}px) scale(${zoom})`, transformOrigin: "0 0" }}>
         {TERMS.map((t, i) => {
-          const over = drag?.over === i;
-          const blocked = !!drag && i < drag.first;
-          const cls = [
-            "band-head",
-            t === current && "current",
-            over && "over",
-            over && blocked && "full",
-            blocked && "blocked",
-          ]
-            .filter(Boolean)
-            .join(" ");
+          const cls = `band-head${t === current ? " current" : ""}${dragClasses(drag, i)}`;
           return (
             <div
               key={t}
@@ -195,6 +182,27 @@ function TermHeaders({ loads, current }: { loads: Record<Term, TermLoad>; curren
 
 const nodeTypes = { course: CourseNode, band: BandNode };
 
+/**
+ * The board's view: zoom fixed at the width that fits all eight terms (at most 1, at least
+ * MIN_READABLE), and panning only within the board, so nothing can be pushed off screen. On a
+ * screen wide enough the extent is narrower than the view and React Flow keeps the board centred;
+ * the extent is at least a screen tall, so a short board stays at the top and can't move.
+ */
+export function boardView(size: { w: number; h: number }, bandH: number) {
+  const w = size.w || CONTENT_W;
+  const h = size.h || bandH;
+  const zoom = Math.max(MIN_READABLE, Math.min(1, w / CONTENT_W));
+  return {
+    zoom,
+    extent: [
+      [0, 0],
+      [CONTENT_W, Math.max(bandH, h / zoom)],
+    ] as [[number, number], [number, number]],
+    /** Where the view starts: top-left, or centred when the board is narrower than the screen. */
+    start: { x: Math.max(0, (w - CONTENT_W * zoom) / 2), y: 0, zoom },
+  };
+}
+
 interface Props {
   model: Model;
   current: Term;
@@ -213,7 +221,6 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
   const [order, setOrder] = useState<Record<string, number>>(() =>
     baryOrder(graph),
   );
-  const [drag, setDrag] = useState<{ over: number; first: number } | null>(null);
   /** Row each course was dropped at, for the next graph (cleared once used). */
   const drops = useRef<Record<string, number>>({});
 
@@ -247,7 +254,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     };
   }, [planId, resetKey]);
 
-  const { nodes, rows, load } = useMemo(() => {
+  const { nodes, rows, load, bandH } = useMemo(() => {
     const rows: Record<string, number> = {};
     let maxRows = 0;
     for (const t of TERMS) {
@@ -289,7 +296,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
         selectable: false,
       })),
     ];
-    return { nodes, rows, load };
+    return { nodes, rows, load, bandH };
   }, [graph, order, model, current]);
   // Order inside a term on the board, for the focus tree.
   const rank = useCallback((id: string) => rows[id] ?? 999, [rows]);
@@ -299,64 +306,45 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<Node>(nodes);
   useEffect(() => setRfNodes(nodes), [nodes, setRfNodes]);
 
-  // Start at the top-left (1A), zoomed to fit the width where that stays readable; on a phone the
-  // graph opens at a readable size and pans sideways.
+  // The view is fixed in zoom and kept on the board (see boardView); it is placed again when the
+  // screen changes size or a new plan opens.
   const wrap = useRef<HTMLDivElement>(null);
-  const onInit = useCallback((rf: ReactFlowInstance) => {
-    const w = wrap.current?.clientWidth ?? CONTENT_W;
-    const zoom = Math.max(0.6, Math.min(1, w / CONTENT_W));
-    const x = CONTENT_W * zoom < w ? (w - CONTENT_W * zoom) / 2 : 0;
-    rf.setViewport({ x, y: 4, zoom });
+  const size = useSize(wrap);
+  const view = boardView(size, bandH);
+  const rf = useRef<ReactFlowInstance | null>(null);
+  const onInit = useCallback((inst: ReactFlowInstance) => {
+    rf.current = inst;
+    const w = wrap.current?.clientWidth ?? 0;
+    const h = wrap.current?.clientHeight ?? 0;
+    inst.setViewport(boardView({ w, h }, 0).start);
   }, []);
+  useEffect(() => {
+    if (size.w) rf.current?.setViewport(view.start);
+    // Only on a new screen size; view.start follows from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.w, size.h]);
 
-  const onNodeDrag = useCallback(
-    (_e: unknown, node: Node) => {
-      const e = model.earliest(node.id);
-      const first = e ? TERMS.indexOf(e.term) : 0;
-      const over = colAt(node.position.x);
-      setDrag((d) => (d && d.over === over && d.first === first ? d : { over, first }));
-    },
-    [model],
-  );
-
-  const onNodeDragStop = useCallback(
-    (_e: unknown, node: Node) => {
-      setDrag(null);
-      const term = TERMS[colAt(node.position.x)];
-      const cx = node.position.x + NODE_W / 2;
-      const cy = node.position.y + NODE_H / 2;
-      // Dropped onto another course: swap the two.
-      const target = nodes.find(
-        (n) =>
-          n.type === "course" &&
-          n.id !== node.id &&
-          cx >= n.position.x &&
-          cx <= n.position.x + NODE_W &&
-          cy >= n.position.y &&
-          cy <= n.position.y + NODE_H,
-      );
-      setRfNodes(nodes);
-      const from = graph.nodes.get(node.id)?.term;
-      const swapWith =
-        target && graph.nodes.get(target.id)?.term !== from
-          ? target.id
-          : undefined;
-      // Remember where it was dropped, so the new layout puts it there and leaves the rest alone.
-      // In a swap the two courses take each other's row.
-      const rowOf = (y: number) => Math.max(0, Math.round((y - TOP) / ROW_H));
-      const home = nodes.find((n) => n.id === node.id);
-      drops.current = swapWith
-        ? { [node.id]: rowOf(target!.position.y), [swapWith]: rowOf(home?.position.y ?? TOP) }
-        : { [node.id]: rowOf(node.position.y) };
-      if (swapWith || term !== from)
-        onMove(
-          node.id,
-          swapWith ? graph.nodes.get(swapWith)!.term : term,
-          swapWith,
-        );
-    },
-    [nodes, graph, onMove, setRfNodes],
-  );
+  const snapBack = useCallback(() => setRfNodes(nodes), [nodes, setRfNodes]);
+  const rowOf = (y: number) => Math.max(0, Math.round((y - TOP) / ROW_H));
+  const { drag, onNodeDrag, onNodeDragStop } = useCourseDrag({
+    model,
+    nodes,
+    columnAt: colAt,
+    onMove,
+    snapBack,
+    // Remember where it was dropped, so the new layout puts it there and leaves the rest alone.
+    // In a swap the two courses take each other's row.
+    onDrop: useCallback(
+      (id: string, d: { swapWith?: string; target?: { y: number } }, at: { y: number }) => {
+        const home = nodes.find((n) => n.id === id);
+        drops.current =
+          d.swapWith && d.target
+            ? { [id]: rowOf(d.target.y), [d.swapWith]: rowOf(home?.position.y ?? TOP) }
+            : { [id]: rowOf(at.y) };
+      },
+      [nodes],
+    ),
+  });
 
   return (
     <DragOver.Provider value={drag}>
@@ -374,8 +362,10 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
           onNodeClick={(_e, n) => n.type === "course" && onSelect(n.id)}
           nodeDragThreshold={4}
           onInit={onInit}
-          minZoom={0.3}
-          maxZoom={1.6}
+          minZoom={view.zoom}
+          maxZoom={view.zoom}
+          translateExtent={view.extent}
+          zoomOnPinch={false}
           nodesConnectable={false}
           elementsSelectable={false}
           panOnScroll
@@ -383,10 +373,17 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
           zoomOnDoubleClick={false}
         >
           <TermHeaders loads={load} current={current} />
-          <Controls showInteractive={false} position="bottom-right" />
         </ReactFlow>
         {selection && (
-          <FocusTree model={model} current={current} rank={rank} onSelect={onSelect} onClose={onClose} />
+          <FocusTree
+            model={model}
+            current={current}
+            loads={load}
+            rank={rank}
+            onSelect={onSelect}
+            onMove={onMove}
+            onClose={onClose}
+          />
         )}
         <div className="legend-panel">
           <span>
@@ -425,7 +422,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
           )}
           <span className="hint">
             {selection
-              ? "Click a course in the tree to follow it · Esc or click outside to close"
+              ? "Click a course to follow it · drag to another term · Esc or click outside to close"
               : "Click a course to see its tree · drag to another term · drop on a course to swap"}
           </span>
         </div>

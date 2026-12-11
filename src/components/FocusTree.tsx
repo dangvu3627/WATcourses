@@ -1,42 +1,60 @@
-import { memo, useEffect, useMemo } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   BaseEdge,
-  Controls,
   ReactFlow,
+  useNodesState,
   type Edge,
   type EdgeProps,
   type Node,
   type NodeProps,
+  type ReactFlowInstance,
 } from "@xyflow/react";
-import type { Term } from "../lib/types";
-import { focusLayout, focusSubgraph, type FocusTone } from "../lib/focusLayout";
+import { TERMS, type Term } from "../lib/types";
+import { formatUnits, TERM_UNITS, type TermLoad } from "../lib/graph";
+import { columnAt, FOCUS_DEFAULTS, focusLayout, focusSubgraph, type FocusTone } from "../lib/focusLayout";
 import type { Model } from "../model";
 import { CourseNode, courseData, NODE_W, specReqIds } from "./CourseNode";
+import { DragOver, dragClasses, useCourseDrag } from "./courseDrag";
+import { useSize } from "./useSize";
+import { MIN_READABLE } from "./viewLimits";
 
 const STROKE: Record<FocusTone, string> = { anc: "#C2410C", desc: "#1D4ED8", coreq: "#CA8A04" };
 /** Card padding around the tree, and the height of its term labels. */
 const PAD_X = 22;
 const PAD_Y = 18;
-const HEAD = 34;
+const HEAD = 46;
 const BAND = 10;
+/** Width of a term with nothing from the tree in it: still there to drop a course into. */
+const EMPTY_W = 70;
 
 interface CardData extends Record<string, unknown> {
   width: number;
   height: number;
-  heads: { term: Term; x: number; current: boolean }[];
+  heads: { term: Term; index: number; x: number; w: number; current: boolean; load: TermLoad }[];
 }
 
-/** White card behind the tree, with a faint band and a label for each term it spans. */
+/**
+ * White card behind the tree, with a band for each of the eight terms: its code and units, as on
+ * the board; while dragging, the column under the course lights up and too-early ones are striped.
+ */
 const FocusCard = memo(function FocusCard({ data }: NodeProps<Node<CardData>>) {
+  const drag = useContext(DragOver);
   return (
     <div className="focus-card" style={{ width: data.width, height: data.height }}>
       {data.heads.map((h) => (
         <div
           key={h.term}
-          className={`focus-band${h.current ? " current" : ""}`}
-          style={{ left: h.x - BAND, width: NODE_W + BAND * 2 }}
+          className={`focus-band${h.current ? " current" : ""}${dragClasses(drag, h.index)}`}
+          data-term={h.term}
+          style={{ left: h.x - BAND, width: h.w + BAND * 2 }}
         >
           <strong className="display">{h.term}</strong>
+          <span
+            className={h.load.units > TERM_UNITS ? "load over-limit" : "load"}
+            title={`${formatUnits(h.load.units)} units · ${h.load.courses} course${h.load.courses === 1 ? "" : "s"} this term`}
+          >
+            {formatUnits(h.load.units)} units
+          </span>
         </div>
       ))}
     </div>
@@ -84,17 +102,24 @@ const edgeTypes = { route: RouteEdge };
 interface Props {
   model: Model;
   current: Term;
+  /** Units and courses per term, as the board's headers show them. */
+  loads: Record<Term, TermLoad>;
   /** Row of each course on the board, so the tree starts from a familiar order. */
   rank: (id: string) => number;
   onSelect: (id: string) => void;
+  /** Move a course to a term, or swap it with another course: same rules as the board. */
+  onMove: (id: string, term: Term, swapWith?: string) => void;
   onClose: () => void;
 }
+
+/** Space kept around the card when it fits on screen. */
+const EDGE = 16;
 
 /**
  * The selected course's tree on its own layer above the shaded board: prerequisites (orange),
  * what it leads to (blue) and corequisites (yellow, dotted), laid out so nothing overlaps.
  */
-export function FocusTree({ model, current, rank, onSelect, onClose }: Props) {
+export function FocusTree({ model, current, loads, rank, onSelect, onMove, onClose }: Props) {
   const sel = model.selection!;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -102,11 +127,11 @@ export function FocusTree({ model, current, rank, onSelect, onClose }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const { nodes, edges } = useMemo(() => {
+  const { nodes, edges, lay } = useMemo(() => {
     const g = sel.traceGraph;
     const sub = focusSubgraph(g, sel.id, sel.anc, sel.desc);
     const ordered = [...sub.nodes].sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
-    const lay = focusLayout(ordered, sub.edges);
+    const lay = focusLayout(ordered, sub.edges, { ...FOCUS_DEFAULTS, allTerms: true, emptyW: EMPTY_W });
     const specReqs = specReqIds(model);
     const nodes: Node[] = [
       {
@@ -116,7 +141,14 @@ export function FocusTree({ model, current, rank, onSelect, onClose }: Props) {
         data: {
           width: lay.width + PAD_X * 2,
           height: lay.height + HEAD + PAD_Y * 2,
-          heads: lay.terms.map((t, i) => ({ term: t, x: lay.colX[i] + PAD_X, current: t === current })),
+          heads: lay.terms.map((t, i) => ({
+            term: t,
+            index: TERMS.indexOf(t),
+            x: lay.colX[i] + PAD_X,
+            w: lay.colW[i],
+            current: t === current,
+            load: loads[t],
+          })),
         } satisfies CardData,
         draggable: false,
         selectable: false,
@@ -128,7 +160,7 @@ export function FocusTree({ model, current, rank, onSelect, onClose }: Props) {
         type: "course",
         position: lay.pos[n.id],
         data: courseData(g.nodes.get(n.id)!, model, specReqs, n.role),
-        draggable: false,
+        draggable: true,
         selectable: false,
       })),
     ];
@@ -153,36 +185,100 @@ export function FocusTree({ model, current, rank, onSelect, onClose }: Props) {
         ariaLabel: `${from} ${kind === "coreq" ? "is a corequisite of" : "is a prerequisite of"} ${to}`,
       };
     });
-    return { nodes, edges };
-  }, [sel, model, current, rank]);
+    return { nodes, edges, lay };
+  }, [sel, model, current, rank, loads]);
+
+  // Dragging works as on the board: a local copy of the boxes follows the pointer, and every drop
+  // snaps back to the layout, which then shows the move if the Calendar allowed it.
+  const [rfNodes, setRfNodes, onNodesChange] = useNodesState<Node>(nodes);
+  useEffect(() => setRfNodes(nodes), [nodes, setRfNodes]);
+  const snapBack = useCallback(() => setRfNodes(nodes), [nodes, setRfNodes]);
+  const colAt = useCallback(
+    (x: number) => TERMS.indexOf(lay.terms[columnAt(lay.colX, lay.colW, x + NODE_W / 2)]),
+    [lay],
+  );
+  const { drag, onNodeDrag, onNodeDragStop } = useCourseDrag({ model, nodes, columnAt: colAt, onMove, snapBack });
+
+  // The view: fitted to the card when the tree opens, zoom only a quarter in from there, and
+  // panning kept on the card. After a move the view stays put unless the card no longer fits.
+  const box = useRef<HTMLDivElement>(null);
+  const size = useSize(box);
+  const cardW = lay.width + PAD_X * 2;
+  const cardH = lay.height + HEAD + PAD_Y * 2;
+  // Zoom fixed at the size that fits the card (at most 1, at least MIN_READABLE); panning only
+  // within the card, so no part of the tree can be pushed off screen. When the card is smaller
+  // than the view React Flow keeps it centred; when it is wider (a phone) it pans sideways only.
+  const fit = size.w && size.h ? Math.min(1, (size.w - EDGE * 2) / cardW, (size.h - EDGE * 2) / cardH) : 1;
+  const zoom = Math.max(MIN_READABLE, fit);
+  const extent: [[number, number], [number, number]] = [
+    [-PAD_X, -PAD_Y - HEAD],
+    [lay.width + PAD_X, lay.height + PAD_Y],
+  ];
+  const rf = useRef<ReactFlowInstance | null>(null);
+  /** Centre the card (or align it to the top-left on the axis where it doesn't fit). */
+  const place = useCallback(
+    (duration = 0) => {
+      const inst = rf.current;
+      if (!inst || !size.w) return;
+      const at = (view: number, lo: number, len: number) =>
+        len * zoom <= view ? (view - len * zoom) / 2 - lo * zoom : -lo * zoom;
+      inst.setViewport(
+        { zoom, x: at(size.w, extent[0][0], cardW), y: at(size.h, extent[0][1], cardH) },
+        { duration },
+      );
+    },
+    // extent follows from the card size.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [size.w, size.h, cardW, cardH, zoom],
+  );
+  // Placed when the tree opens, and again only if the card or the screen changes size; a move that
+  // leaves the card's size alone leaves the view alone.
+  // React Flow keeps the first onInit it was given, so it only flags readiness; placing happens here.
+  // A new tree remounts the flow, so this counts inits: the first placing of each is instant.
+  const [inits, setInits] = useState(0);
+  const placedFor = useRef(0);
+  useEffect(() => {
+    if (!inits || !size.w) return;
+    place(placedFor.current === inits ? 150 : 0);
+    placedFor.current = inits;
+  }, [place, inits, size.w]);
 
   return (
-    <div className="focus-layer">
-      <div className="focus-shade" />
-      <div className="focus-flow">
-        <ReactFlow
-          key={sel.id}
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          proOptions={{ hideAttribution: true }}
-          onNodeClick={(_e, n) => n.type === "course" && onSelect(n.id)}
-          onPaneClick={onClose}
-          fitView
-          fitViewOptions={{ padding: 0.06, maxZoom: 1, minZoom: 0.3 }}
-          minZoom={0.3}
-          maxZoom={1.6}
-          nodesConnectable={false}
-          nodesDraggable={false}
-          elementsSelectable={false}
-          panOnScroll
-          zoomOnScroll={false}
-          zoomOnDoubleClick={false}
-        >
-          <Controls showInteractive={false} position="bottom-right" />
-        </ReactFlow>
+    <DragOver.Provider value={drag}>
+      <div className="focus-layer">
+        <div className="focus-shade" />
+        <div className="focus-flow" ref={box}>
+          <ReactFlow
+            key={sel.id}
+            nodes={rfNodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            proOptions={{ hideAttribution: true }}
+            onNodesChange={onNodesChange}
+            onNodeDrag={onNodeDrag}
+            onNodeDragStop={onNodeDragStop}
+            nodeDragThreshold={4}
+            // The card always fits on screen, so dragging never needs to scroll it.
+            autoPanOnNodeDrag={false}
+            onNodeClick={(_e, n) => n.type === "course" && onSelect(n.id)}
+            onPaneClick={onClose}
+            onInit={(inst) => {
+              rf.current = inst;
+              setInits((n) => n + 1);
+            }}
+            minZoom={zoom}
+            maxZoom={zoom}
+            translateExtent={extent}
+            zoomOnPinch={false}
+            nodesConnectable={false}
+            elementsSelectable={false}
+            panOnScroll
+            zoomOnScroll={false}
+            zoomOnDoubleClick={false}
+          />
+        </div>
       </div>
-    </div>
+    </DragOver.Provider>
   );
 }
