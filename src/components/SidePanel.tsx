@@ -66,7 +66,6 @@ export function SidePanel({ model, onChoose, onClose }: Props) {
             aria-label="Choose which course to take"
             value={node.choice.chosen}
             onChange={(e) => onChoose(node.choice!.key, e.target.value)}
-            title={node.choice.defaultReason ? `Default: ${node.choice.defaultCode}. ${node.choice.defaultReason}` : `Default: ${node.choice.defaultCode}`}
           >
             {node.choice.options.map((o) => {
               const restricted = node.choice!.restricted?.includes(o);
@@ -76,7 +75,6 @@ export function SidePanel({ model, onChoose, onClose }: Props) {
                   {o}
                   {a ? ' ×2' : ''}
                   {restricted ? ' ⚠' : ''} · {catalog.courses[o]?.title ?? ''}
-                  {o === node.choice!.defaultCode ? ' (default)' : ''}
                   {restricted ? ' · restricted' : ''}
                   {a ? ` · ${a}` : ''}
                 </option>
