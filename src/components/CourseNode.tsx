@@ -46,6 +46,8 @@ export function courseData(
   model: Model,
   specReqs: Set<string>,
   role: Role | FocusRole = model.role(n.id),
+  /** Min. grade tags show only in the Focus view, not on the Board. */
+  withMinGrade = false,
 ): CourseNodeData {
   return {
     id: n.id,
@@ -68,7 +70,7 @@ export function courseData(
     warn: model.warnings(n.id),
     also: model.overlaps(n.id).map((a) => a.label),
     units: nodeUnits(catalog, n) === 0.5 ? null : nodeUnits(catalog, n),
-    ...minData(model, n.id),
+    ...(withMinGrade ? minData(model, n.id) : { minGrade: null, minTip: "" }),
   };
 }
 

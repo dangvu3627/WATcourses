@@ -159,7 +159,7 @@ export function FocusTree({ model, current, loads, rank, onSelect, onMove, onClo
         id: n.id,
         type: "course",
         position: lay.pos[n.id],
-        data: courseData(g.nodes.get(n.id)!, model, specReqs, n.role),
+        data: courseData(g.nodes.get(n.id)!, model, specReqs, n.role, true),
         draggable: true,
         selectable: false,
       })),

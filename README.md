@@ -15,9 +15,10 @@ per term. The board itself has no lines; click a course to see its tree.
 - **Side panel**: kept to what the boxes can't show: the course code and title, a warning when
   the course is restricted or shares a term with its prerequisite (the amber **!**), the picker
   for a "one of" choice or a "Choose 1" slot, and "Also counts toward". Prerequisites and
-  corequisites are in the Focus view; grade minimums and units are tags on the boxes.
-- **Min. grade**: a course whose prerequisite needs a grade carries a `Min. 60%` tag in its
-  bottom-right corner (CS 136: 60% in CS 135). It follows the branch your plan takes, so CS 136
+  corequisites are in the Focus view; units are tags on the boxes, grade minimums are tags in the
+  Focus view.
+- **Min. grade**: in the Focus view, a course whose prerequisite needs a grade carries a
+  `Min. 60%` tag in its bottom-right corner (not shown on the Board) (CS 136: 60% in CS 135). It follows the branch your plan takes, so CS 136
   after CS 145 has no tag. Hover the box to see which prerequisite it applies to.
 - **Fits two categories (×2)**: a course that fills one requirement and also fits another (CS 450
   for Digital Hardware is also an upper-year CS elective) gets a ×2 badge, an "Also counts toward"
