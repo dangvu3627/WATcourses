@@ -799,3 +799,11 @@ body,
   white-space: nowrap;
   z-index: 1;
 }
+
+/* Side panel holds little now: size it to its content instead of the full height. */
+@media (min-width: 641px) {
+  .side {
+    bottom: auto;
+    max-height: calc(100% - 24px);
+  }
+}
