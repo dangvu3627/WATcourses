@@ -205,10 +205,9 @@ const BandNode = memo(function BandNode({ data }: NodeProps<Node<BandData>>) {
   const drag = useContext(DragOver);
   const over = drag?.over === data.index;
   const blocked = !!drag && data.index < drag.first;
-  const full = data.load >= TERM_LIMIT;
   return (
     <div
-      className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && (full || blocked) ? " full" : ""}${blocked ? " blocked" : ""}`}
+      className={`band${data.current ? " current" : ""}${over ? " over" : ""}${over && blocked ? " full" : ""}${blocked ? " blocked" : ""}`}
       style={{ width: NODE_W + BAND_PAD * 2, height: data.height }}
     />
   );
@@ -230,12 +229,11 @@ function TermHeaders({ loads, current }: { loads: Record<Term, number>; current:
         {TERMS.map((t, i) => {
           const over = drag?.over === i;
           const blocked = !!drag && i < drag.first;
-          const full = loads[t] >= TERM_LIMIT;
           const cls = [
             "band-head",
             t === current && "current",
             over && "over",
-            over && (full || blocked) && "full",
+            over && blocked && "full",
             blocked && "blocked",
           ]
             .filter(Boolean)

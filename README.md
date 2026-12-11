@@ -27,8 +27,10 @@ to what you take first, blue lines to what it unlocks (dashed lines are corequis
   year, e.g. a 200-level course in 2A) is a suggestion: you can move it earlier, e.g. COMMST 223
   from 1B to 1A. A short note then says so, and the drawer shows "Suggested: 1B. Nothing in the
   Calendar stops you taking it earlier."
-  - put more than **5 courses** in a term. Labs such as CS 136L don't count toward the 5, so 1B
-    can hold five courses plus CS 136L.
+
+  A term may hold more than the usual **5 courses**: the move goes through, a short note says so,
+  and the header count turns red (e.g. `6/5 courses`). Labs such as CS 136L don't count toward
+  the 5.
 
   Each column header shows the term and its count (e.g. `1B` over `4/5 courses`) and stays pinned
   at the top while you scroll. A move only touches the columns involved: the course lands at the
@@ -107,7 +109,7 @@ Calendar questions that are still open, and the choices the app makes for now, a
 **Change from the spec's UI:** the spec asked for three views (Degree path, Tree graph and
 Electives) next to a side panel. At the user's request the app now shows only the tree graph, full
 screen, with the trace in a drawer. Choices and slot picks moved into that drawer, and drag and
-drop plus the 5-course limit were added.
+drop plus a 5-course load count per term (red when over) were added.
 
 ## Stack
 

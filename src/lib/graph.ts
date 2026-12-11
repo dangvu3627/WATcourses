@@ -88,10 +88,10 @@ export interface ResolveOptions {
   terms?: Record<string, Term>;
 }
 
-/** The most courses a term may hold; labs such as CS 136L don't count. */
+/** The usual course load per term; more is allowed but flagged. Labs such as CS 136L don't count. */
 export const TERM_LIMIT = 5;
 
-/** A lab or other add-on course that doesn't count toward the term limit (CS 136L, BIOL 130L). */
+/** A lab or other add-on course that doesn't count toward the term load (CS 136L, BIOL 130L). */
 export const isExtraCourse = (code: CourseCode | undefined) => !!code && /\d{3}L$/.test(code);
 
 const termIndex = (t: Term) => TERMS.indexOf(t);
@@ -579,7 +579,7 @@ export function sameTermPrereqs(graph: PlanGraph): { course: string; prereq: str
 // ---------------------------------------------------------------------------
 // Moving courses between terms
 
-/** Courses per term that count toward TERM_LIMIT (slots count; labs don't). */
+/** Courses per term, compared with TERM_LIMIT (slots count; labs don't). */
 export function termLoad(graph: PlanGraph): Record<Term, number> {
   const load = Object.fromEntries(TERMS.map((t) => [t, 0])) as Record<Term, number>;
   for (const n of graph.nodes.values()) if (!isExtraCourse(n.code)) load[n.term]++;
@@ -733,7 +733,7 @@ export function suggestedTerm(
 /**
  * Why a set of moves can't be made, in plain words; empty when it can. A move is refused when it
  * puts a course in or before the term of something it needs (a corequisite may share the term),
- * below the course's Calendar level, or past TERM_LIMIT in a term. Problems that were already in
+ * or below the course's Calendar level. A term may go past TERM_LIMIT (it is only flagged). Problems that were already in
  * the plan before the move (e.g. CS 350 with ECE 222 in 3A) are not blamed on it.
  */
 export function checkMoves(
@@ -779,13 +779,6 @@ export function checkMoves(
     if (problems.some((p) => p.startsWith(`${label(g1, id)} needs `))) continue;
     if (floor && termIndex(t) < termIndex(floor.term)) {
       problems.push(`${label(g1, id)} can't go before ${floor.term}: ${floor.reason}.`);
-    }
-  }
-  const l0 = termLoad(g0);
-  const l1 = termLoad(g1);
-  for (const t of TERMS) {
-    if (l1[t] > TERM_LIMIT && l1[t] > l0[t]) {
-      problems.push(`${t} already has ${TERM_LIMIT} courses (labs like CS 136L don't count). Drop onto a course there to swap.`);
     }
   }
   return problems;

@@ -227,12 +227,14 @@ group('moving courses between terms', () => {
     expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '3A' }).join(' ')).toMatch(/CS 240 needs STAT 230 first/);
   });
 
-  it(`refuses a ${TERM_LIMIT + 1}th course in a term, but allows a swap`, () => {
+  it(`allows a ${TERM_LIMIT + 1}th course in a term (only flagged), and a swap`, () => {
     // 1B: CS 136, CS 136L (lab, not counted), MATH 136, MATH 138, a communication slot = 4.
     expect(termLoad(resolvePlan(DH, catalog))['1B']).toBe(4);
     const full = { 'STAT 230': '1B' } as const;
     expect(checkMoves(DH, catalog, {}, {}, full)).toEqual([]);
-    expect(checkMoves(DH, catalog, {}, full, { ...full, 'MTE 120': '1B' }).join(' ')).toMatch(/1B already has 5 courses/);
+    const six = { ...full, 'MTE 120': '1B' } as const;
+    expect(checkMoves(DH, catalog, {}, full, six)).toEqual([]);
+    expect(termLoad(resolvePlan(DH, catalog, {}, { terms: six }))['1B']).toBe(TERM_LIMIT + 1);
     // Swap: MTE 120 into 1B, STAT 230 back to 2A.
     expect(checkMoves(DH, catalog, {}, full, { 'STAT 230': '2A', 'MTE 120': '1B' })).toEqual([]);
   });
@@ -263,9 +265,8 @@ group('moving courses between terms', () => {
     const g = resolvePlan(bio, catalog);
     expect(suggestedTerm(g, catalog, 'BIOL 239')).toEqual({ term: '2A', yearLevel: 200 });
     expect(earliestTerm(g, catalog, 'BIOL 239')).toBeNull();
-    // Only the 5-course limit may object (1A is full in this plan); no level or prerequisite rule.
-    const p = checkMoves(bio, catalog, {}, {}, { 'BIOL 239': '1A' });
-    expect(p.filter((x) => !/already has 5 courses/.test(x))).toEqual([]);
+    // No level or prerequisite rule, and a full 1A doesn't block it either.
+    expect(checkMoves(bio, catalog, {}, {}, { 'BIOL 239': '1A' })).toEqual([]);
   });
 
   it('still refuses a 400-level course before its prerequisites (CS 486 needs CS 341)', () => {
@@ -273,7 +274,7 @@ group('moving courses between terms', () => {
     expect(checkMoves(ai, catalog, {}, {}, { 'CS 486': '3A' }).join(' ')).toMatch(/CS 486 needs CS 341 first/);
   });
 
-  it('does not count labs toward the limit (CS 136L in 1B)', () => {
+  it('does not count labs toward the term load (CS 136L in 1B)', () => {
     const g = resolvePlan(NONE, catalog);
     const in1B = [...g.nodes.values()].filter((n) => n.term === '1B');
     expect(in1B.some((n) => n.code === 'CS 136L')).toBe(true);

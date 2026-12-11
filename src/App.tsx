@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { TERMS, type Term } from './lib/types';
 import { catalog, programs, specializationsFor } from './data';
-import { checkMoves } from './lib/graph';
+import { checkMoves, resolvePlan, termLoad, TERM_LIMIT } from './lib/graph';
 
 type Notice = { text: string; kind: 'error' | 'info' };
 import { useUrlState } from './urlState';
@@ -54,14 +54,21 @@ export default function App() {
         const sug = model.suggested(c);
         return sug && TERMS.indexOf(t) < TERMS.indexOf(sug.term);
       });
+      // Allowed past the usual load: a light note, the header count turns red.
+      const before = termLoad(model.graph);
+      const loads = termLoad(resolvePlan(model.plan, catalog, state.choices, { terms: after }));
+      const heavy = TERMS.find((t) => loads[t] > TERM_LIMIT && loads[t] > before[t]);
+      const heavyText = heavy ? `${heavy} now has ${loads[heavy]} courses (usual load is ${TERM_LIMIT}).` : '';
       if (early) {
         const [c, t] = early;
         const sug = model.suggested(c)!;
         const name = model.graph.nodes.get(c)?.code ?? model.graph.nodes.get(c)?.title ?? c;
         setNotice({
           kind: 'info',
-          text: `${name} moved to ${t}. Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}, but nothing in the Calendar stops you taking it earlier.`,
+          text: `${name} moved to ${t}. Suggested: ${sug.term}${sug.yearLevel ? ` (${sug.yearLevel}-level course)` : ''}, but nothing in the Calendar stops you taking it earlier.${heavyText ? ` ${heavyText}` : ''}`,
         });
+      } else if (heavyText) {
+        setNotice({ kind: 'info', text: heavyText });
       } else setNotice(null);
       update({ moves: after });
     },

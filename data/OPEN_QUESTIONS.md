@@ -87,14 +87,15 @@ courses count.
     grade of at least 70% or a corequisite of STAT 230 or 240)". A "corequisite" option inside a
     prerequisite has no clean tree form, so it is kept as raw text.
 
-## Term limit
+## Term load
 
-24. **Which courses count toward the 5-course limit?** The source data has no unit values, so the
+24. **Which courses count toward the 5-course load?** A term may go over 5 (the header count turns
+    red); nothing is refused. The source data has no unit values, so the
     app counts every course and every "Choose 1" slot in a term, except labs: course numbers that
     end in "L", such as CS 136L. Should other 0.25-unit or 0-unit courses (PD, COOP, seminars)
     also be left out, and should the limit be in units (2.5) instead of courses?
-25. **Plans that start above the limit.** Digital Hardware puts 5 courses in 4A by default. The
-    limit only applies to moves, so a plan's own sequence is never refused.
+25. **Plans that start above the load.** Digital Hardware puts 5 courses in 4A by default. Over 5
+    is only flagged in red, never refused, for a plan's own sequence or for a move.
 26. **How early can a course be moved?** Only Calendar rules block a move: prerequisites on the
     path, a "Level at least" rule, and for a slot the soonest any option could be taken. That
     term follows prerequisite chains through the catalog, taking the path's branch of a "one of"
