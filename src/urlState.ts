@@ -72,9 +72,6 @@ export function toSearch(s: AppState): string {
   if (picks) q.set('pick', picks);
   const moves = encodeChoices(s.moves);
   if (moves) q.set('move', moves);
-  // TEMPORARY: keep the Focus view trial switch (?focus=route|reorder) when the state changes.
-  const focus = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('focus');
-  if (focus) q.set('focus', focus);
   return '?' + q.toString();
 }
 

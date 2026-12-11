@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,11 +28,10 @@ import type { Model } from "../model";
 import { CourseNode, courseData, NODE_H, NODE_W, specReqIds, type CourseNodeData } from "./CourseNode";
 import { focusSubgraph, type FocusRole, type FocusTone } from "../lib/focusLayout";
 import { routeLanes } from "../lib/laneRoute";
-import { focusRows } from "../lib/focusOrder";
 import { HelpButton } from "./HelpButton";
 import { DragOver, dragClasses, useCourseDrag } from "./courseDrag";
 import { useSize } from "./useSize";
-import { MIN_READABLE } from "./viewLimits";
+import { clearOfPanel, MIN_READABLE, type Box } from "./viewLimits";
 
 // Gaps wide enough for the Focus view's lines to run side by side: a 56px lane between columns,
 // a 24px track between rows.
@@ -202,16 +202,6 @@ const LaneEdge = memo(function LaneEdge({ id, data, style }: EdgeProps<Edge<Lane
 const edgeTypes = { lane: LaneEdge };
 
 /**
- * TEMPORARY (Focus view trial): two ways to keep the lines apart, so the student can pick one.
- * "route": no box moves, the lines take their own lanes. "reorder": the courses in the tree also
- * move up together in their columns. Set with ?focus=route|reorder or the switch on the board.
- */
-export type FocusStyle = "route" | "reorder";
-function initialFocusStyle(): FocusStyle {
-  return new URLSearchParams(window.location.search).get("focus") === "reorder" ? "reorder" : "route";
-}
-
-/**
  * The board's view: zoom fixed at the width that fits all eight terms (at most 1, at least
  * MIN_READABLE), and panning only within the board, so nothing can be pushed off screen. On a
  * screen wide enough the extent is narrower than the view and React Flow keeps the board centred;
@@ -230,6 +220,37 @@ export function boardView(size: { w: number; h: number }, bandH: number) {
     /** Where the view starts: top-left, or centred when the board is narrower than the screen. */
     start: { x: Math.max(0, (w - CONTENT_W * zoom) / 2), y: 0, zoom },
   };
+}
+
+/** The side panel's box, relative to the board, while it is open (null otherwise). */
+function useSidePanelRect(
+  wrap: React.RefObject<HTMLDivElement | null>,
+  openFor: string | null,
+  size: { w: number; h: number },
+): Box | null {
+  const [rect, setRect] = useState<Box | null>(null);
+  useLayoutEffect(() => {
+    const el = openFor ? document.querySelector<HTMLElement>("aside.side") : null;
+    if (!el || !wrap.current) {
+      setRect(null);
+      return;
+    }
+    const measure = () => {
+      const p = el.getBoundingClientRect();
+      const w = wrap.current!.getBoundingClientRect();
+      const next = { x0: p.left - w.left, y0: p.top - w.top, x1: p.right - w.left, y1: p.bottom - w.top };
+      setRect((r) =>
+        r && Math.abs(r.x0 - next.x0) < 1 && Math.abs(r.y0 - next.y0) < 1 && Math.abs(r.x1 - next.x1) < 1 && Math.abs(r.y1 - next.y1) < 1
+          ? r
+          : next,
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [wrap, openFor, size.w, size.h]);
+  return rect;
 }
 
 interface Props {
@@ -283,15 +304,6 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     };
   }, [planId, resetKey]);
 
-  // TEMPORARY switch between the two Focus view trials; kept in the URL so a link shows the same.
-  const [focusStyle, setFocusStyle] = useState<FocusStyle>(initialFocusStyle);
-  const chooseStyle = (s: FocusStyle) => {
-    setFocusStyle(s);
-    const q = new URLSearchParams(window.location.search);
-    q.set("focus", s);
-    window.history.replaceState(null, "", "?" + q.toString());
-  };
-
   // The Focus view, on the board itself: the selected course, what it needs, what it leads to and
   // its corequisites stay lit; everything else fades.
   const focus = useMemo(() => {
@@ -300,7 +312,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     return { ...sub, roles: new Map<string, FocusRole>(sub.nodes.map((n) => [n.id, n.role])) };
   }, [selection, graph]);
 
-  const { nodes, edges, load, bandH } = useMemo(() => {
+  const { nodes, edges, load, bandH, focusBox } = useMemo(() => {
     const rows: Record<string, number> = {};
     let maxRows = 0;
     for (const t of TERMS) {
@@ -310,21 +322,6 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
       maxRows = Math.max(maxRows, col.length);
     }
     const colOf = (id: string) => TERMS.indexOf(graph.nodes.get(id)!.term);
-    if (focus && focusStyle === "reorder") {
-      const pairs = focus.edges
-        .filter((e) => graph.nodes.get(e.from)!.term === graph.nodes.get(e.to)!.term)
-        .map((e) => [e.from, e.to] as [string, string]);
-      Object.assign(
-        rows,
-        focusRows(
-          [...graph.nodes.keys()].map((id) => ({ id, col: colOf(id), row: rows[id] })),
-          new Set(focus.roles.keys()),
-          focus.edges,
-          pairs,
-          selection!.id,
-        ),
-      );
-    }
     const specReqs = specReqIds(model);
     const load = termLoad(graph, catalog);
     // One spare row so there is always room to drop into a column.
@@ -365,7 +362,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     if (focus) {
       const routed = routeLanes(
         focus.nodes.map((n) => ({ id: n.id, col: colOf(n.id), row: rows[n.id] })),
-        focus.edges.map((e, i) => ({ id: `${selection!.id}:${focusStyle}:${i}`, from: e.from, to: e.to })),
+        focus.edges.map((e, i) => ({ id: `${selection!.id}:${i}`, from: e.from, to: e.to })),
         {
           colLeft: colX,
           rowTop: (r) => TOP + r * ROW_H,
@@ -377,7 +374,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
       );
       const byId = new Map(routed.map((r) => [r.id, r]));
       edges = focus.edges.flatMap((e, i): Edge<LaneData>[] => {
-        const id = `${selection!.id}:${focusStyle}:${i}`;
+        const id = `${selection!.id}:${i}`;
         const r = byId.get(id);
         if (!r) return [];
         return [
@@ -400,8 +397,20 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
         ];
       });
     }
-    return { nodes, edges, load, bandH };
-  }, [graph, order, model, current, focus, focusStyle, selection]);
+    // The focused tree's extent on the board, so the view can keep it clear of the side panel.
+    let focusBox: Box | null = null;
+    if (focus) {
+      const xs = focus.nodes.map((n) => colX(colOf(n.id)));
+      const ys = focus.nodes.map((n) => TOP + rows[n.id] * ROW_H);
+      focusBox = {
+        x0: Math.min(...xs),
+        y0: Math.min(...ys),
+        x1: Math.max(...xs) + NODE_W,
+        y1: Math.max(...ys) + NODE_H,
+      };
+    }
+    return { nodes, edges, load, bandH, focusBox };
+  }, [graph, order, model, current, focus, selection]);
 
   // Esc leaves the Focus view (the help box, when open, takes Esc first).
   useEffect(() => {
@@ -420,7 +429,8 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
   // screen changes size or a new plan opens.
   const wrap = useRef<HTMLDivElement>(null);
   const size = useSize(wrap);
-  const view = boardView(size, bandH);
+  const panel = useSidePanelRect(wrap, selection?.id ?? null, size);
+  const view = clearOfPanel(boardView(size, bandH), focusBox, panel, size, CONTENT_W);
   const rf = useRef<ReactFlowInstance | null>(null);
   const onInit = useCallback((inst: ReactFlowInstance) => {
     rf.current = inst;
@@ -428,11 +438,17 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     const h = wrap.current?.clientHeight ?? 0;
     inst.setViewport(boardView({ w, h }, 0).start);
   }, []);
+  const startKey = `${view.start.x.toFixed(1)}:${view.start.y.toFixed(1)}:${view.start.zoom.toFixed(4)}`;
+  const lastStart = useRef(startKey);
   useEffect(() => {
-    if (size.w) rf.current?.setViewport(view.start);
-    // Only on a new screen size; view.start follows from it.
+    if (!size.w) return;
+    // A new screen size jumps; making room for the side panel (or giving it back) glides.
+    const glide = lastStart.current !== startKey && rf.current !== null;
+    lastStart.current = startKey;
+    rf.current?.setViewport(view.start, glide ? { duration: 220 } : undefined);
+    // Only when the target view changes; view.start follows from startKey.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h]);
+  }, [size.w, size.h, startKey]);
 
   const snapBack = useCallback(() => setRfNodes(nodes), [nodes, setRfNodes]);
   const rowOf = (y: number) => Math.max(0, Math.round((y - TOP) / ROW_H));
@@ -460,7 +476,7 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     <DragOver.Provider value={drag}>
       <div
         ref={wrap}
-        className={`graph-fill${focus ? " focused" : ""}${focusStyle === "reorder" ? " focus-reorder" : ""}`}
+        className={`graph-fill${focus ? " focused" : ""}`}
       >
         <ReactFlow
           key={model.plan.id}
@@ -490,24 +506,6 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
         >
           <TermHeaders loads={load} current={current} />
         </ReactFlow>
-        {/* TEMPORARY: switch between the two Focus view trials. */}
-        <div className="focus-style" role="group" aria-label="Focus style">
-          <span>Focus style:</span>
-          <button
-            type="button"
-            aria-pressed={focusStyle === "route"}
-            onClick={() => chooseStyle("route")}
-          >
-            Lines only
-          </button>
-          <button
-            type="button"
-            aria-pressed={focusStyle === "reorder"}
-            onClick={() => chooseStyle("reorder")}
-          >
-            Re-order
-          </button>
-        </div>
         <HelpButton
           specTitle={model.plan.specialization !== "none" ? model.plan.specializationTitle : null}
         />

@@ -546,13 +546,6 @@ body,
 .react-flow__edge.lane-edge {
   animation: lane-in 160ms ease-out both;
 }
-/* TEMPORARY trial "reorder": the tree's courses slide up together, then the lines appear. */
-.graph-fill.focus-reorder .react-flow__node-course:not(.dragging) {
-  transition: transform 250ms ease;
-}
-.graph-fill.focus-reorder .react-flow__edge.lane-edge {
-  animation-delay: 230ms;
-}
 @keyframes lane-in {
   from {
     opacity: 0;
@@ -562,40 +555,6 @@ body,
   .react-flow__edge.lane-edge {
     animation: none;
   }
-  .graph-fill.focus-reorder .react-flow__node-course:not(.dragging) {
-    transition: none;
-  }
-}
-/* TEMPORARY: switch between the two Focus view trials, next to the "?" button. */
-.focus-style {
-  position: absolute;
-  left: 56px;
-  bottom: 15px;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 4px 3px 10px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: #fff;
-  font-size: 12px;
-  color: var(--ink-3);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-.focus-style button {
-  border: 1px solid transparent;
-  background: none;
-  border-radius: 12px;
-  padding: 3px 9px;
-  font: inherit;
-  font-weight: 600;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-.focus-style button[aria-pressed="true"] {
-  background: var(--ink);
-  color: #fff;
 }
 
 .side .side-select {
@@ -712,10 +671,13 @@ body,
   z-index: 1;
 }
 
-/* Side panel holds little now: size it to its content instead of the full height. */
+/* Side panel holds little now: size it to its content and anchor it bottom-right, in the space
+   below the board's rows, so it doesn't cover the Focus view. If it still would (a tall plan or a
+   short window), GraphView shrinks the board to fit beside or above it. */
 @media (min-width: 641px) {
   .side {
-    bottom: auto;
+    top: auto;
+    bottom: 12px;
     max-height: calc(100% - 24px);
   }
 }
@@ -838,11 +800,5 @@ body,
     bottom: auto;
     top: 42px;
     max-height: calc(100vh - 220px);
-  }
-}
-/* On a phone the trial switch would cover courses; ?focus=route|reorder still works there. */
-@media (max-width: 640px) {
-  .focus-style {
-    display: none;
   }
 }

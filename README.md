@@ -18,17 +18,14 @@ per term. The board itself has no lines; click a course to focus on its tree.
   to another term or onto a course to swap, click another course to follow it, and press Esc, click
   empty space or close the side panel to leave.
 
-  **Trial (temporary): two focus styles.** A switch next to the **?** (or `?focus=route|reorder`
-  in the URL) picks one:
-  - **Lines only** (default): no box moves; only the lines are routed.
-  - **Re-order**: the lit courses also slide up together in their columns (ordered to keep their
-    lines from crossing), faded ones below; the course you clicked keeps its row. Everything slides
-    back when the focus closes.
+  No box moves when you focus; only the lines are routed.
 - **Side panel**: kept to what the boxes can't show: the course code and title, a warning when
   the course is restricted or shares a term with its prerequisite (the amber **!**), the picker
   for a "one of" choice or a "Choose 1" slot, and "Also counts toward". Prerequisites and
   corequisites are in the Focus view; units are tags on the boxes, grade minimums are tags in the
-  Focus view.
+  Focus view. On a computer it sits bottom-right, below the board's rows; if it would still cover
+  part of the focused tree (a tall plan or a short window), the board shrinks just enough to clear
+  it, and grows back when the panel closes. On a phone it is a bottom sheet.
 - **Min. grade**: in the Focus view, a course whose prerequisite needs a grade carries a
   `Min. 60%` tag in its bottom-right corner (not shown on the Board) (CS 136: 60% in CS 135). It follows the branch your plan takes, so CS 136
   after CS 145 has no tag. Hover the box to see which prerequisite it applies to.

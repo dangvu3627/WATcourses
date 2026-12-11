@@ -34,3 +34,32 @@ describe('shortProblem', () => {
     expect(shortProblem('CS 136L must be taken with or after CS 136 (1B).')).toBe('CS 136L must be taken with or after CS 136 (1B).');
   });
 });
+
+import { clearOfPanel, type BoardView } from '../src/components/viewLimits';
+
+describe('clearOfPanel', () => {
+  const base: BoardView = { zoom: 1, extent: [[0, 0], [1364, 900]], start: { x: 38, y: 0, zoom: 1 } };
+  const size = { w: 1440, h: 825 };
+  const panel = { x0: 1068, y0: 600, x1: 1428, y1: 813 };
+
+  it('leaves the view alone when the tree is clear of the panel', () => {
+    expect(clearOfPanel(base, { x0: 16, y0: 64, x1: 1336, y1: 400 }, panel, size, 1364)).toBe(base);
+    expect(clearOfPanel(base, { x0: 16, y0: 64, x1: 1336, y1: 700 }, null, size, 1364)).toBe(base);
+  });
+
+  it('shrinks the board just enough to clear the panel, and locks it there', () => {
+    const tree = { x0: 16, y0: 64, x1: 1336, y1: 712 };
+    const v = clearOfPanel(base, tree, panel, size, 1364);
+    expect(v.zoom).toBeLessThan(1);
+    const bottom = v.start.y + tree.y1 * v.zoom;
+    const right = v.start.x + tree.x1 * v.zoom;
+    expect(bottom <= panel.y0 || right <= panel.x0).toBe(true);
+    // The extent is the screen itself, so the view can't move.
+    expect((v.extent[1][0] - v.extent[0][0]) * v.zoom).toBeCloseTo(size.w);
+  });
+
+  it('does nothing on a phone, where the panel is a bottom sheet', () => {
+    const tree = { x0: 16, y0: 64, x1: 1336, y1: 712 };
+    expect(clearOfPanel(base, tree, panel, { w: 390, h: 800 }, 1364)).toBe(base);
+  });
+});

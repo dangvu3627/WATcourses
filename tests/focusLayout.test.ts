@@ -5,7 +5,6 @@ import { TERMS, type Catalog, type Plan } from '../src/lib/types';
 import { ancestors, descendants, resolvePlan, type PlanGraph } from '../src/lib/graph';
 import { focusSubgraph } from '../src/lib/focusLayout';
 import { overlaps, routeLanes, segments, type RouteGeom, type RouteNode } from '../src/lib/laneRoute';
-import { focusRows } from '../src/lib/focusOrder';
 
 const root = join(import.meta.dirname, '..');
 const catalog: Catalog = JSON.parse(readFileSync(join(root, 'data', 'build', 'catalog.json'), 'utf8'));
@@ -133,32 +132,5 @@ group('lane routing on the board', () => {
     const starts = routes.map((r) => r.points[0].y);
     expect(new Set(starts).size).toBe(3);
     expect(overlaps(routes)).toEqual([]);
-  });
-});
-
-group('focus reorder (trial)', () => {
-  it('moves the tree to the top of each column and keeps everything else in order', () => {
-    const nodes = [
-      { id: 'p', col: 0, row: 0 },
-      { id: 'q', col: 0, row: 1 },
-      { id: 'r', col: 0, row: 2 },
-      { id: 's', col: 1, row: 0 },
-      { id: 't', col: 1, row: 1 },
-    ];
-    const rows = focusRows(nodes, new Set(['r', 't']), [{ from: 'r', to: 't' }]);
-    expect(rows).toEqual({ r: 0, p: 1, q: 2, t: 0, s: 1 });
-  });
-
-  it('keeps the clicked course on its own row', () => {
-    const nodes = [
-      { id: 'p', col: 0, row: 0 },
-      { id: 'q', col: 0, row: 1 },
-      { id: 'r', col: 0, row: 2 },
-      { id: 's', col: 1, row: 0 },
-      { id: 't', col: 1, row: 1 },
-    ];
-    const rows = focusRows(nodes, new Set(['r', 't']), [{ from: 'r', to: 't' }], [], 'r');
-    expect(rows.r).toBe(2);
-    expect(rows.t).toBe(0);
   });
 });
