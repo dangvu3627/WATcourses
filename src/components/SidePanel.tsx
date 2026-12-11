@@ -234,7 +234,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
               <h3>Requisites</h3>
               {split.prereq && (
                 <p className="kv">
-                  <strong>Prereq:</strong> {describe(split.prereq)}
+                  <strong>Prereq:</strong> {describe(split.prereq, { grades: false })}
                 </p>
               )}
               {split.antireqs.length > 0 && (

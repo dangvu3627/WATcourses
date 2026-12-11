@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { formatUnits, nodeUnits, type GraphNode } from "../lib/graph";
+import { formatUnits, minGradeText, nodeUnits, type GraphNode } from "../lib/graph";
 import { catalog } from "../data";
 import type { FocusRole } from "../lib/focusLayout";
 import type { Model, Role } from "../model";
@@ -25,6 +25,9 @@ export interface CourseNodeData extends Record<string, unknown> {
   also: string[];
   /** Units, when not the usual 0.5 (CS 136L is 0.25): shown as a small tag. */
   units: number | null;
+  /** Minimum prerequisite grade, e.g. 60 for CS 136 on a CS 135 path; tooltip in minTip. */
+  minGrade: number | null;
+  minTip: string;
   id: string;
 }
 
@@ -65,7 +68,13 @@ export function courseData(
     warn: model.warnings(n.id),
     also: model.overlaps(n.id).map((a) => a.label),
     units: nodeUnits(catalog, n) === 0.5 ? null : nodeUnits(catalog, n),
+    ...minData(model, n.id),
   };
+}
+
+function minData(model: Model, id: string) {
+  const m = model.minGrade(id);
+  return { minGrade: m ? m.grade : null, minTip: m ? minGradeText(m) : "" };
 }
 
 export const CourseNode = memo(function CourseNode({
@@ -97,6 +106,7 @@ export const CourseNode = memo(function CourseNode({
           `${data.label} · ${data.sub}`,
           ...data.warn,
           ...(data.also.length ? [`Also counts for: ${data.also.join(", ")}`] : []),
+          ...(data.minGrade !== null ? [data.minTip] : []),
         ].join("\n")}
         aria-pressed={data.role === "sel"}
       >
@@ -108,6 +118,11 @@ export const CourseNode = memo(function CourseNode({
         {data.units !== null && (
           <span className="units-tag" title={`${formatUnits(data.units)} units (most courses are 0.5)`}>
             {formatUnits(data.units)}
+          </span>
+        )}
+        {data.minGrade !== null && (
+          <span className="min-tag" title={data.minTip}>
+            Min. {data.minGrade}%
           </span>
         )}
         {data.label}

@@ -7,6 +7,8 @@ import {
   ancestors,
   descendants,
   earliestTerm,
+  minGradeOf,
+  type MinGrade,
   suggestedTerm,
   poolOptions,
   remainingBefore,
@@ -91,6 +93,8 @@ export interface Model {
   warnings: (id: string) => string[];
   /** Other categories a course on the plan could also count toward (a note; never counted twice). */
   overlaps: (id: string) => AlsoCounts[];
+  /** Minimum grade needed in its prerequisites on this path (CS 136: 60% in CS 135). */
+  minGrade: (id: string) => MinGrade | null;
   /** The same for an option of a picker that fills requirement `reqId`. */
   alsoFor: (code: CourseCode, reqId: string | undefined) => AlsoCounts[];
   selection: Selection | null;
@@ -322,6 +326,7 @@ export function useModel(state: AppState): Model {
     role,
     warnings: (id) => warningMap.get(id) ?? [],
     overlaps: (id) => overlapMap.get(id) ?? [],
+    minGrade: (id) => minGradeOf(graph, catalog, id),
     alsoFor: (code, reqId) => alsoCountsToward(plan, catalog, code, reqId),
     selection,
     electives,

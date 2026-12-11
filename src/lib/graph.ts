@@ -641,6 +641,80 @@ export function sameTermWarnings(graph: PlanGraph): Map<string, string[]> {
   return out;
 }
 
+export interface MinGrade {
+  /** The grade shown on the box: the highest one that applies. */
+  grade: number;
+  /** Each graded prerequisite, e.g. { code: 'CS 135', grade: 60 }. */
+  from: { code: string; grade: number }[];
+  /** True when the plan doesn't pin which option is taken, so `grade` is the lowest option's. */
+  guess: boolean;
+}
+
+function gradedCourses(node: ReqNode | null): { code: string; grade: number }[] {
+  if (!node) return [];
+  switch (node.kind) {
+    case 'course':
+      return node.minGrade ? [{ code: node.code, grade: node.minGrade }] : [];
+    case 'all':
+    case 'oneOf':
+      return node.items.flatMap(gradedCourses);
+    default:
+      return [];
+  }
+}
+
+/**
+ * Minimum grade a course needs in its prerequisites, following the branch the plan takes
+ * (CS 136 on a CS 135 path: 60%). If the plan takes an ungraded branch, there's none. If no
+ * prerequisite is on the plan at all, the lowest graded option is shown and marked as a guess.
+ */
+export function minGradeOf(graph: PlanGraph, catalog: Catalog, id: string): MinGrade | null {
+  const incoming = graph.edges.filter((e) => e.to === id && e.kind === 'prereq');
+  const label = (nid: string) => graph.nodes.get(nid)?.code ?? nid;
+  const on = incoming.filter((e) => e.minGrade).map((e) => ({ code: label(e.from), grade: e.minGrade! }));
+  if (on.length) return { grade: Math.max(...on.map((g) => g.grade)), from: on, guess: false };
+  if (incoming.length) return null;
+  const code = graph.nodes.get(id)?.code;
+  const course = code ? catalog.courses[code] : undefined;
+  if (!course) return null;
+  const prereq = splitReq(course.req).prereq;
+  const opts = gradedCourses(prereq);
+  if (!opts.length) return null;
+  // A branch the plan's own courses meet (MATH 239: MATH 136 and MATH 135 ≥60%), even when the
+  // graph drew no edges because a level alternative exists.
+  const met = metBranch(prereq, (c) => [...graph.nodes.values()].some((n) => n.code === c));
+  if (met) return met.length ? { grade: Math.max(...met.map((g) => g.grade)), from: met, guess: false } : null;
+  return { grade: Math.min(...opts.map((g) => g.grade)), from: opts, guess: true };
+}
+
+/** Grades along a branch the plan meets, preferring ungraded options; null if none is met. */
+function metBranch(node: ReqNode | null, onPlan: (code: string) => boolean): { code: string; grade: number }[] | null {
+  if (!node) return null;
+  switch (node.kind) {
+    case 'course':
+      return onPlan(node.code) ? (node.minGrade ? [{ code: node.code, grade: node.minGrade }] : []) : null;
+    case 'all': {
+      const parts = node.items.map((i) => metBranch(i, onPlan));
+      return parts.every((p) => p !== null) ? parts.flat() as { code: string; grade: number }[] : null;
+    }
+    case 'oneOf': {
+      if (node.count && node.count > 1) return null;
+      const met = node.items.map((i) => metBranch(i, onPlan)).filter((p): p is { code: string; grade: number }[] => p !== null);
+      if (!met.length) return null;
+      const top = (p: { grade: number }[]) => (p.length ? Math.max(...p.map((g) => g.grade)) : 0);
+      return met.sort((a, b) => top(a) - top(b))[0];
+    }
+    default:
+      return null;
+  }
+}
+
+/** Tooltip for a min-grade badge: "Needs ≥60% in CS 135". */
+export function minGradeText(m: MinGrade): string {
+  const list = m.from.map((g) => `≥${g.grade}% in ${g.code}`).join(', ');
+  return m.guess ? `Needs ${list} (depends on which prerequisite you take)` : `Needs ${list}`;
+}
+
 // ---------------------------------------------------------------------------
 // Moving courses between terms
 

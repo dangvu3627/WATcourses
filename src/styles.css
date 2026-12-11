@@ -926,3 +926,20 @@ body,
   color: var(--muted, #6b6b63);
   font-weight: 500;
 }
+
+/* Min. grade tag: bottom-right corner, styled like the units tag (bottom-left). */
+.gnode .min-tag {
+  position: absolute;
+  bottom: -7px;
+  right: -6px;
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid #c9c9c2;
+  background: #fff;
+  color: #55554e;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  white-space: nowrap;
+  z-index: 1;
+}

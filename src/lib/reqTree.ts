@@ -111,19 +111,19 @@ export function requisiteCodes(node: ReqNode | null): string[] {
 }
 
 /** Readable one-line rendering of a tree, for the side panel and the parse report. */
-export function describe(node: ReqNode | null): string {
+export function describe(node: ReqNode | null, opts: { grades?: boolean } = {}): string {
   if (!node) return 'None';
   switch (node.kind) {
     case 'course':
-      return node.minGrade ? `${node.code} (≥${node.minGrade}%)` : node.code;
+      return node.minGrade && opts.grades !== false ? `${node.code} (≥${node.minGrade}%)` : node.code;
     case 'all':
-      return node.items.map((i) => wrap(i)).join(' and ');
+      return node.items.map((i) => wrap(i, opts)).join(' and ');
     case 'oneOf': {
-      const inner = node.items.map((i) => wrap(i)).join(', ');
-      return node.count && node.count > 1 ? `${node.count} of ${inner}` : node.items.length > 2 ? `one of ${inner}` : node.items.map((i) => wrap(i)).join(' or ');
+      const inner = node.items.map((i) => wrap(i, opts)).join(', ');
+      return node.count && node.count > 1 ? `${node.count} of ${inner}` : node.items.length > 2 ? `one of ${inner}` : node.items.map((i) => wrap(i, opts)).join(' or ');
     }
     case 'coreq':
-      return `coreq ${describe(node.req)}`;
+      return `coreq ${describe(node.req, opts)}`;
     case 'antireq':
       return `antireq ${node.courses.join(', ')}`;
     case 'restriction':
@@ -137,8 +137,8 @@ export function describe(node: ReqNode | null): string {
   }
 }
 
-function wrap(n: ReqNode): string {
-  const s = describe(n);
+function wrap(n: ReqNode, opts: { grades?: boolean } = {}): string {
+  const s = describe(n, opts);
   return n.kind === 'all' || (n.kind === 'oneOf' && n.items.length <= 2) ? `(${s})` : s;
 }
 

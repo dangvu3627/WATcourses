@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TERMS, type Catalog, type Plan } from '../src/lib/types';
 import { compareByCatalogNumber, choiceKey } from '../src/lib/codes';
-import { corequisites } from '../src/lib/reqTree';
+import { corequisites, describe } from '../src/lib/reqTree';
 import { groupMatches, courseEligibility, type Student } from '../src/lib/eligibility';
 import {
   ancestors,
@@ -22,6 +22,8 @@ import {
   sameTermWarnings,
   isEnriched,
   defaultOption,
+  minGradeOf,
+  minGradeText,
 } from '../src/lib/graph';
 
 const root = join(import.meta.dirname, '..');
@@ -382,5 +384,32 @@ group('corequisites', () => {
     const fromCs146 = corequisites('CS 146', catalog);
     expect(fromCs146.some((g) => g.codes.includes('CS 136L'))).toBe(true);
     expect(corequisites('CS 135', catalog)).toEqual([]);
+  });
+});
+
+group('minimum prerequisite grade', () => {
+  const g = resolvePlan(NONE, catalog);
+
+  it('follows the branch the plan takes: CS 136 needs 60% in CS 135', () => {
+    const m = minGradeOf(g, catalog, 'CS 136')!;
+    expect(m).toMatchObject({ grade: 60, guess: false });
+    expect(minGradeText(m)).toBe('Needs ≥60% in CS 135');
+  });
+
+  it('switches with the pick: CS 136 on a CS 145 path has no minimum', () => {
+    const n = [...g.nodes.values()].find((x) => x.choice?.options.includes('CS 145') && x.choice.options.includes('CS 135'));
+    if (!n) return;
+    const g2 = resolvePlan(NONE, catalog, { [n.choice!.key]: 'CS 145' });
+    expect(minGradeOf(g2, catalog, 'CS 136')).toBeNull();
+  });
+
+  it('has no badge for a course without graded prerequisites', () => {
+    expect(minGradeOf(g, catalog, 'CS 135')).toBeNull();
+  });
+
+  it('drops grades from the side panel text when asked', () => {
+    const req = { kind: 'oneOf' as const, items: [{ kind: 'course' as const, code: 'CS 135', minGrade: 60 }, { kind: 'course' as const, code: 'CS 145' }] };
+    expect(describe(req)).toBe('CS 135 (≥60%) or CS 145');
+    expect(describe(req, { grades: false })).toBe('CS 135 or CS 145');
   });
 });
