@@ -37,24 +37,17 @@ export function HelpButton({ specTitle }: Props) {
     <div className="help" ref={wrap}>
       {open && (
         <div className="help-box" role="dialog" aria-labelledby={headingId}>
-          <h2 id={headingId}>How to read the board</h2>
+          <h2 id={headingId}>How to read the board?</h2>
           <ul className="help-key">
             <li><i className="swatch anc" />Take first</li>
             <li><i className="swatch desc" />Leads to</li>
-            <li><i className="swatch slot" />Choose 1</li>
-            {specTitle && <li><i className="swatch spec" />{specTitle} elective</li>}
+            {specTitle && <li><i className="swatch spec" />{specTitle}</li>}
             <li><i className="swatch coreq" />Corequisite</li>
-            <li><i className="swatch warn" />Warning: click it</li>
+            <li><i className="swatch warn" />Warning</li>
             <li><i className="key-tag also">×2</i>Fits 2 categories</li>
             <li><i className="key-tag">0.25</i>Units, if not 0.5</li>
-            <li className="wide"><i className="key-tag">Min. 60%</i>Prereq grade needed (Focus view)</li>
+            <li className="wide"><i className="key-tag">Min. 60%</i>Prereq grade needed</li>
             <li className="wide"><i className="key-red">2.5</i>Red header: term over 2.5 units</li>
-          </ul>
-          <ul className="help-how">
-            <li>Click a course to open its Focus view.</li>
-            <li>Drag a course to another term, or onto a course to swap.</li>
-            <li>Esc or click outside to close.</li>
-            <li>Reset undoes every change.</li>
           </ul>
         </div>
       )}
