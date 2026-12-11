@@ -825,3 +825,38 @@ body,
   border: 2px solid var(--warn);
   background: var(--warn-bg);
 }
+
+/* ---------- Fits more than one category ---------- */
+.also-badge {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  padding: 0 4px;
+  height: 15px;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 15px;
+}
+.also-badge.inline,
+.also-badge.legend {
+  position: static;
+  display: inline-block;
+}
+.also-badge.inline {
+  margin-left: 4px;
+  vertical-align: 1px;
+}
+.pill.also {
+  border-color: #99d5cf;
+  background: #effaf8;
+  color: #0f766e;
+  cursor: default;
+}
+.kv.muted {
+  color: #6b7280;
+  font-size: 12px;
+}

@@ -411,6 +411,12 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
               Warning
             </span>
           )}
+          {[...model.graph.nodes.keys()].some((id) => model.overlaps(id).length > 0) && (
+            <span title="Fits more than one requirement; the plan still counts it once">
+              <i className="also-badge legend">×2</i>
+              Fits 2 categories
+            </span>
+          )}
           <span className="hint">
             {selection
               ? "Click a course in the tree to follow it · Esc or click outside to close"

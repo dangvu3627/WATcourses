@@ -20,6 +20,8 @@ export interface CourseNodeData extends Record<string, unknown> {
   moved: boolean;
   /** Warnings shown as an amber "!" (restricted course, same-term prerequisite). */
   warn: string[];
+  /** Other categories the course could also count toward, e.g. "Upper-year CS elective". */
+  also: string[];
   id: string;
 }
 
@@ -58,6 +60,7 @@ export function courseData(
     picked: !!n.fills,
     moved: !!n.moved,
     warn: model.warnings(n.id),
+    also: model.overlaps(n.id).map((a) => a.label),
   };
 }
 
@@ -86,9 +89,18 @@ export const CourseNode = memo(function CourseNode({
       <button
         type="button"
         className={cls}
-        title={[`${data.label} · ${data.sub}`, ...data.warn].join("\n")}
+        title={[
+          `${data.label} · ${data.sub}`,
+          ...data.warn,
+          ...(data.also.length ? [`Also counts for: ${data.also.join(", ")}`] : []),
+        ].join("\n")}
         aria-pressed={data.role === "sel"}
       >
+        {data.also.length > 0 && (
+          <span className="also-badge" aria-label={`Also counts for ${data.also.join(", ")}`}>
+            ×2
+          </span>
+        )}
         {data.label}
         <small>{data.sub}</small>
       </button>

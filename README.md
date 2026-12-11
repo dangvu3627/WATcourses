@@ -14,6 +14,9 @@ per term. The board itself has no lines; click a course to see its tree.
 - **Corequisites**: the drawer lists a course's corequisites with their term on your plan (CS 136
   shows CS 136L; CS 136L shows "one of" CS 136 or CS 146). A course that names this one as a
   corequisite without being named back shows under "Taken with". Click one to jump to it.
+- **Fits two categories (×2)**: a course that fills one requirement and also fits another (CS 450
+  for Digital Hardware is also an upper-year CS elective) gets a ×2 badge, an "Also counts toward"
+  note in the drawer, and "also counts for …" in the pickers. It is still counted once.
 - **"One of" choices**: a course marked ▾ accepts alternatives (CS 136 or CS 146). Switch it in
   the drawer.
 - **"Choose 1" slots**: dashed nodes are choose-from requirements. Click one and pick a course;

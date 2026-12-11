@@ -18,6 +18,7 @@ import {
   sameTermWarnings,
 } from './lib/graph';
 import { courseEligibility, studentFromPlan } from './lib/eligibility';
+import { alsoCountsToward, planOverlaps, type AlsoCounts } from './lib/overlap';
 import { describe, splitReq } from './lib/reqTree';
 import { catalog, plans } from './data';
 import type { AppState } from './urlState';
@@ -88,6 +89,10 @@ export interface Model {
   role: (id: string) => Role;
   /** Warnings for a course: restricted by the Calendar, or in the same term as a prerequisite. */
   warnings: (id: string) => string[];
+  /** Other categories a course on the plan could also count toward (a note; never counted twice). */
+  overlaps: (id: string) => AlsoCounts[];
+  /** The same for an option of a picker that fills requirement `reqId`. */
+  alsoFor: (code: CourseCode, reqId: string | undefined) => AlsoCounts[];
   selection: Selection | null;
   electives: ElectiveGroup[];
   electiveCount: number;
@@ -285,6 +290,8 @@ export function useModel(state: AppState): Model {
     return m;
   }, [graph]);
 
+  const overlapMap = useMemo(() => planOverlaps(graph, catalog), [graph]);
+
   const counts = useMemo(() => {
     let now = 0;
     let openNext = 0;
@@ -314,6 +321,8 @@ export function useModel(state: AppState): Model {
     suggested: (id) => suggestedTerm(planGraph, catalog, id),
     role,
     warnings: (id) => warningMap.get(id) ?? [],
+    overlaps: (id) => overlapMap.get(id) ?? [],
+    alsoFor: (code, reqId) => alsoCountsToward(plan, catalog, code, reqId),
     selection,
     electives,
     electiveCount,

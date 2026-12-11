@@ -3,6 +3,7 @@ import { corequisites, describe, splitReq } from '../lib/reqTree';
 import type { Model } from '../model';
 import { catalog } from '../data';
 import type { SlotInfo } from '../lib/graph';
+import { alsoText } from '../lib/overlap';
 
 /** Options a slot can still take: its own pick plus anything not already on the path. */
 function openOptions(slot: SlotInfo, current: string | undefined, onPath: (code: string) => boolean): string[] {
@@ -84,6 +85,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
                 {o} · {catalog.courses[o]?.title ?? ''}
                 {o === node.choice!.defaultCode ? ' (default)' : ''}
                 {node.choice!.restricted?.includes(o) ? ' ⚠ restricted' : ''}
+                {node.choice!.from === 'plan' && alsoText(model.alsoFor(o, node.reqId)) ? ` · ${alsoText(model.alsoFor(o, node.reqId))}` : ''}
               </option>
             ))}
           </select>
@@ -97,8 +99,15 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
           {slot.options.length > 0 && (
             <div className="pill-list">
               {openOptions(slot, undefined, onPath).map((o) => (
-                <button key={o} type="button" className="pill" title={catalog.courses[o]?.title} onClick={() => onChoose(s.id, o)}>
+                <button
+                  key={o}
+                  type="button"
+                  className="pill"
+                  title={[catalog.courses[o]?.title, alsoText(model.alsoFor(o, slot.reqId))].filter(Boolean).join(' · ')}
+                  onClick={() => onChoose(s.id, o)}
+                >
                   {o}
+                  {model.alsoFor(o, slot.reqId).length > 0 && <span className="also-badge inline">×2</span>}
                 </button>
               ))}
             </div>
@@ -120,6 +129,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
               {openOptions(node.fills, node.code, onPath).map((o) => (
                 <option key={o} value={o}>
                   {o} · {catalog.courses[o]?.title ?? ''}
+                  {alsoText(model.alsoFor(o, node.fills!.reqId)) ? ` · ${alsoText(model.alsoFor(o, node.fills!.reqId))}` : ''}
                 </option>
               ))}
             </select>
@@ -140,6 +150,20 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
               {w} ({node.term}). Needs consent to take together.
             </div>
           ))}
+
+      {node && model.overlaps(node.id).length > 0 && (
+        <div className="side-section" title="The Calendar may not let one course count twice; check with an advisor.">
+          <h3>Also counts toward</h3>
+          <div className="pill-list">
+            {model.overlaps(node.id).map((a) => (
+              <span key={a.label} className="pill also" title={a.detail.join('\n')}>
+                {a.label}
+              </span>
+            ))}
+          </div>
+          <p className="kv muted">Counted once here; ask an advisor if it can count twice.</p>
+        </div>
+      )}
 
       {!slot && course && (
         <>

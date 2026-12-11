@@ -56,15 +56,19 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
     2026–27 Calendar still lists it in List 2. The app follows the Calendar.
 12. **CS 450 / ECE 320.** The checklist suggests this choice can also count toward a CS 4xx slot.
     The Calendar lists it as a separate requirement. The app follows the Calendar and does not
-    double-count.
+    double-count. **Decided:** show a note, still no double counting (see 15).
 13. **The suggested sequences are the 2022–23 versions**, the latest the CS school publishes. The
     Digital Hardware notes there mention ECE 429, but the 2026–27 Calendar says ECE 320. The app
     uses the Calendar's course and the sequence's term.
 14. **BMath List A also allows CS 116 and MATH 106.** Only CS 136/146 are offered on the CS paths,
     because CS 116 is the non-major follow-on to CS 115.
-15. **Double counting.** The app does not check whether one course fills two requirements, for
-    example a CS 4xx course that is also a specialization option. Pool options leave out courses
-    the plan already requires.
+15. **Double counting.** The app still counts each course once, and pool options leave out
+    courses the plan already requires. **Decided:** show a note, still no double counting. A course
+    that fills a specialization requirement and also fits another category (CS 450 in Digital
+    Hardware is also a CS 440–489 course; a CS 452 upper-year pick also fits the Systems pool) gets
+    a ×2 badge, an "Also counts toward" section in the drawer, and "also counts for …" in pickers.
+    Not flagged: the three upper-year CS pools against each other, and core courses (CS 341) against
+    elective pools, which the Calendar says are additional.
 16. **Requisite text naming engineering courses.** With specialization None, no ECE/MTE/GENE
     course appears as a card, node or elective. The prerequisite summary of an elective can still
     quote one, as in CS 459's "with one of CS 454, CS 456, ECE 358".
