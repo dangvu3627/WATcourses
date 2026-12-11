@@ -1,4 +1,4 @@
-# UW Course Path
+# WATcourses
 
 A local planning tool for University of Waterloo CS students. Choose a program (BCS or BMath (CS)),
 a specialization and your current term. The whole screen is a tree graph of your degree: one column

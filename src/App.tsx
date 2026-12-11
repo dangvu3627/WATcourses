@@ -87,7 +87,7 @@ export default function App() {
               <path d="M6.5 8l4.5 8M17.5 8L13 16" />
             </svg>
           </span>
-          UW Course Path
+          WATcourses
         </h1>
         <label className="field">
           <span className="field-label">Program</span>
