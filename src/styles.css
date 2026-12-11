@@ -436,28 +436,7 @@ body,
   background: var(--desc);
 }
 
-/* ---------- Legend, toast ---------- */
-.legend-panel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  align-items: center;
-  max-width: calc(100% - 90px);
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--ink-2);
-}
-.legend-panel span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.legend-panel .hint {
-  color: var(--ink-3);
-}
+/* ---------- Toast ---------- */
 .swatch {
   display: inline-block;
   width: 12px;
@@ -552,29 +531,11 @@ body,
     width: auto;
     max-height: 60%;
   }
-  .legend-panel .hint {
-    display: none;
-  }
 }
 
 .graph-fill {
   position: absolute;
   inset: 0;
-}
-
-/* Legend: bottom-left, above the focus layer so it explains the tree too. */
-.graph-fill > .legend-panel {
-  position: absolute;
-  left: 15px;
-  bottom: 15px;
-  z-index: 8;
-}
-
-/* With the side panel open, keep the legend clear of it (panel is 360px + 12px margin). */
-@media (min-width: 641px) {
-  :root:has(aside.side) .graph-fill > .legend-panel {
-    max-width: calc(100% - 420px);
-  }
 }
 
 /* ---------- Focus layer: the selected course's tree over the shaded board ---------- */
@@ -748,12 +709,9 @@ body,
   font-style: normal;
   line-height: 15px;
 }
-.also-badge.inline,
-.also-badge.legend {
+.also-badge.inline {
   position: static;
   display: inline-block;
-}
-.also-badge.inline {
   margin-left: 4px;
   vertical-align: 1px;
 }
@@ -805,5 +763,126 @@ body,
   .side {
     bottom: auto;
     max-height: calc(100% - 24px);
+  }
+}
+
+/* ---------- Help: "?" button bottom-left, opens the colour key and how-to ---------- */
+.help {
+  position: absolute;
+  left: 15px;
+  bottom: 15px;
+  z-index: 8; /* above the Focus view (6), below the side panel (15) */
+}
+.help-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.help-btn:hover,
+.help-btn[aria-expanded="true"] {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+.help-btn:focus-visible {
+  outline: 2px solid var(--desc);
+  outline-offset: 2px;
+}
+.help-box {
+  position: absolute;
+  left: 0;
+  bottom: 42px;
+  width: 300px;
+  max-width: calc(100vw - 30px);
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.help-box h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.help-box ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-key {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.help-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.help-key .swatch {
+  flex: none;
+}
+.help-key li.wide {
+  grid-column: 1 / -1;
+}
+.help-how {
+  margin-top: 10px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 3px;
+  color: var(--ink-3);
+}
+.key-tag {
+  flex: none;
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid #c9c9c2;
+  background: #fff;
+  color: #55554e;
+  font-size: 9px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 13px;
+  white-space: nowrap;
+}
+.key-tag.also {
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #fff;
+}
+.key-red {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--anc);
+}
+/* Phones: the side panel takes the bottom of the screen, so the "?" moves to the top-right,
+   under the term headers, and its box opens downward. */
+@media (max-width: 640px) {
+  .help {
+    left: auto;
+    right: 12px;
+    bottom: auto;
+    top: 72px;
+  }
+  .help-box {
+    left: auto;
+    right: 0;
+    bottom: auto;
+    top: 42px;
+    max-height: calc(100vh - 220px);
   }
 }

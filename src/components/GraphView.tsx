@@ -23,6 +23,7 @@ import { catalog } from "../data";
 import type { Model } from "../model";
 import { CourseNode, courseData, NODE_H, NODE_W, specReqIds, type CourseNodeData } from "./CourseNode";
 import { FocusTree } from "./FocusTree";
+import { HelpButton } from "./HelpButton";
 import { DragOver, dragClasses, useCourseDrag } from "./courseDrag";
 import { useSize } from "./useSize";
 import { MIN_READABLE } from "./viewLimits";
@@ -385,47 +386,9 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
             onClose={onClose}
           />
         )}
-        <div className="legend-panel">
-          <span>
-            <i className="swatch anc" />
-            Take first
-          </span>
-          <span>
-            <i className="swatch desc" />
-            Unlocks
-          </span>
-          <span>
-            <i className="swatch slot" />
-            Choose 1
-          </span>
-          {model.plan.specialization !== "none" && (
-            <span>
-              <i className="swatch spec" />
-              {model.plan.specializationTitle} elective
-            </span>
-          )}
-          <span>
-            <i className="swatch coreq" />
-            Corequisite
-          </span>
-          {[...model.graph.nodes.keys()].some((id) => model.warnings(id).length > 0) && (
-            <span>
-              <i className="swatch warn" />
-              Warning
-            </span>
-          )}
-          {[...model.graph.nodes.keys()].some((id) => model.overlaps(id).length > 0) && (
-            <span title="Fits more than one requirement; the plan still counts it once">
-              <i className="also-badge legend">×2</i>
-              Fits 2 categories
-            </span>
-          )}
-          <span className="hint">
-            {selection
-              ? "Click a course to follow it · drag to another term · Esc or click outside to close"
-              : "Click a course to see its tree · drag to another term · drop on a course to swap"}
-          </span>
-        </div>
+        <HelpButton
+          specTitle={model.plan.specialization !== "none" ? model.plan.specializationTitle : null}
+        />
       </div>
     </DragOver.Provider>
   );

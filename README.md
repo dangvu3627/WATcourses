@@ -4,6 +4,10 @@ A local planning tool for University of Waterloo CS students. Choose a program (
 a specialization and your current term. The whole screen is a tree graph of your degree: one column
 per term. The board itself has no lines; click a course to see its tree.
 
+- **Help (?)**: the round **?** in the bottom-left corner (top-right on a phone) opens a short
+  colour key and how-to. There is no legend strip on the board. Esc, clicking outside or the **?**
+  again closes it.
+
 - **Trace**: click a course and its whole tree opens on a layer above the shaded board: everything
   you must take first (orange lines), what it leads to (blue lines) and its corequisites (yellow
   boxes, dotted yellow line). The tree shows all eight terms (narrower where it has nothing, each
