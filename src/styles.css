@@ -538,110 +538,64 @@ body,
   inset: 0;
 }
 
-/* ---------- Focus layer: the selected course's tree over the shaded board ---------- */
-.focus-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  animation: focus-in 140ms ease-out;
+/* ---------- Focus view, on the board: the tree stays lit, the rest fades ---------- */
+.gnode.role-dim {
+  opacity: 0.26;
+  filter: saturate(0.35);
 }
-.focus-shade {
-  position: absolute;
-  inset: 0;
-  /* Wash the Board out rather than darken it: it stays readable behind the tree. */
-  background: rgba(246, 246, 242, 0.72);
-  backdrop-filter: blur(1.5px) saturate(0.4);
-  -webkit-backdrop-filter: blur(1.5px) saturate(0.4);
+.react-flow__edge.lane-edge {
+  animation: lane-in 160ms ease-out both;
 }
-.focus-flow {
-  position: absolute;
-  inset: 0 384px 56px 0;
+/* TEMPORARY trial "reorder": the tree's courses slide up together, then the lines appear. */
+.graph-fill.focus-reorder .react-flow__node-course:not(.dragging) {
+  transition: transform 250ms ease;
 }
-.focus-card {
-  position: relative;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08);
-  cursor: default;
+.graph-fill.focus-reorder .react-flow__edge.lane-edge {
+  animation-delay: 230ms;
 }
-.focus-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding-top: 7px;
-  line-height: 1.2;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: rgba(240, 240, 234, 0.55);
-  transition: background 120ms, border-color 120ms;
-}
-.focus-band .load {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-.focus-band .load.over-limit {
-  color: var(--anc);
-}
-/* While dragging in the tree: same cues as the board's columns. */
-.focus-band.over {
-  background: rgba(29, 78, 216, 0.07);
-  border-color: rgba(29, 78, 216, 0.45);
-  border-style: dashed;
-}
-.focus-band.blocked,
-.focus-band.current.blocked {
-  background: repeating-linear-gradient(-45deg, rgba(120, 113, 108, 0.08) 0 8px, transparent 8px 16px);
-}
-.focus-band.blocked strong {
-  opacity: 0.45;
-}
-.focus-band.over.full {
-  background: rgba(194, 65, 12, 0.07);
-  border-color: rgba(194, 65, 12, 0.5);
-}
-.focus-band.current {
-  background: rgba(34, 197, 94, 0.07);
-}
-.focus-band strong {
-  font-size: 15px;
-  color: var(--ink-2);
-}
-.focus-band.current strong {
-  color: #15803d;
-}
-.react-flow__node-focusCard {
-  pointer-events: all;
-}
-.focus-flow .react-flow__node-course {
-  cursor: grab;
-}
-.focus-flow .react-flow__node-course.dragging {
-  cursor: grabbing;
-  z-index: 10 !important;
-}
-@keyframes focus-in {
+@keyframes lane-in {
   from {
     opacity: 0;
   }
 }
-@media (max-width: 640px) {
-  .focus-flow {
-    inset: 0 0 62% 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .focus-layer {
+  .react-flow__edge.lane-edge {
     animation: none;
   }
+  .graph-fill.focus-reorder .react-flow__node-course:not(.dragging) {
+    transition: none;
+  }
+}
+/* TEMPORARY: switch between the two Focus view trials, next to the "?" button. */
+.focus-style {
+  position: absolute;
+  left: 56px;
+  bottom: 15px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-size: 12px;
+  color: var(--ink-3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.focus-style button {
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 12px;
+  padding: 3px 9px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.focus-style button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
 }
 
 .side .side-select {
@@ -884,5 +838,11 @@ body,
     bottom: auto;
     top: 42px;
     max-height: calc(100vh - 220px);
+  }
+}
+/* On a phone the trial switch would cover courses; ?focus=route|reorder still works there. */
+@media (max-width: 640px) {
+  .focus-style {
+    display: none;
   }
 }

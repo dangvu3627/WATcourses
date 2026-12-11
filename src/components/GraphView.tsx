@@ -8,9 +8,12 @@ import {
   useState,
 } from "react";
 import {
+  BaseEdge,
   ReactFlow,
   useNodesState,
   useViewport,
+  type Edge,
+  type EdgeProps,
   type Node,
   type NodeProps,
   type ReactFlowInstance,
@@ -22,14 +25,18 @@ import { formatUnits, TERM_UNITS, termLoad, type PlanGraph, type TermLoad } from
 import { catalog } from "../data";
 import type { Model } from "../model";
 import { CourseNode, courseData, NODE_H, NODE_W, specReqIds, type CourseNodeData } from "./CourseNode";
-import { FocusTree } from "./FocusTree";
+import { focusSubgraph, type FocusRole, type FocusTone } from "../lib/focusLayout";
+import { routeLanes } from "../lib/laneRoute";
+import { focusRows } from "../lib/focusOrder";
 import { HelpButton } from "./HelpButton";
 import { DragOver, dragClasses, useCourseDrag } from "./courseDrag";
 import { useSize } from "./useSize";
 import { MIN_READABLE } from "./viewLimits";
 
-const COL_W = 156;
-const ROW_H = 62;
+// Gaps wide enough for the Focus view's lines to run side by side: a 56px lane between columns,
+// a 24px track between rows.
+const COL_W = 172;
+const ROW_H = 72;
 const PAD = 16;
 const TOP = 64;
 const BAND_PAD = 12;
@@ -183,6 +190,27 @@ function TermHeaders({ loads, current }: { loads: Record<Term, TermLoad>; curren
 
 const nodeTypes = { course: CourseNode, band: BandNode };
 
+const STROKE: Record<FocusTone, string> = { anc: "#C2410C", desc: "#1D4ED8", coreq: "#CA8A04" };
+
+interface LaneData extends Record<string, unknown> {
+  d: string;
+}
+/** A Focus view line, already routed between the boxes (see laneRoute). */
+const LaneEdge = memo(function LaneEdge({ id, data, style }: EdgeProps<Edge<LaneData>>) {
+  return <BaseEdge id={id} path={data?.d ?? ""} style={style} interactionWidth={0} />;
+});
+const edgeTypes = { lane: LaneEdge };
+
+/**
+ * TEMPORARY (Focus view trial): two ways to keep the lines apart, so the student can pick one.
+ * "route": no box moves, the lines take their own lanes. "reorder": the courses in the tree also
+ * move up together in their columns. Set with ?focus=route|reorder or the switch on the board.
+ */
+export type FocusStyle = "route" | "reorder";
+function initialFocusStyle(): FocusStyle {
+  return new URLSearchParams(window.location.search).get("focus") === "reorder" ? "reorder" : "route";
+}
+
 /**
  * The board's view: zoom fixed at the width that fits all eight terms (at most 1, at least
  * MIN_READABLE), and panning only within the board, so nothing can be pushed off screen. On a
@@ -212,7 +240,7 @@ interface Props {
   onSelect: (id: string) => void;
   /** Move a course to a term, or swap it with another course. */
   onMove: (id: string, term: Term, swapWith?: string) => void;
-  /** Close the selected course's tree. */
+  /** Leave the Focus view. */
   onClose: () => void;
 }
 
@@ -255,7 +283,24 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
     };
   }, [planId, resetKey]);
 
-  const { nodes, rows, load, bandH } = useMemo(() => {
+  // TEMPORARY switch between the two Focus view trials; kept in the URL so a link shows the same.
+  const [focusStyle, setFocusStyle] = useState<FocusStyle>(initialFocusStyle);
+  const chooseStyle = (s: FocusStyle) => {
+    setFocusStyle(s);
+    const q = new URLSearchParams(window.location.search);
+    q.set("focus", s);
+    window.history.replaceState(null, "", "?" + q.toString());
+  };
+
+  // The Focus view, on the board itself: the selected course, what it needs, what it leads to and
+  // its corequisites stay lit; everything else fades.
+  const focus = useMemo(() => {
+    if (!selection || !graph.nodes.has(selection.id)) return null;
+    const sub = focusSubgraph(graph, selection.id, selection.anc, selection.desc);
+    return { ...sub, roles: new Map<string, FocusRole>(sub.nodes.map((n) => [n.id, n.role])) };
+  }, [selection, graph]);
+
+  const { nodes, edges, load, bandH } = useMemo(() => {
     const rows: Record<string, number> = {};
     let maxRows = 0;
     for (const t of TERMS) {
@@ -263,6 +308,22 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
       col.sort((a, b) => (order[a.id] ?? 0) - (order[b.id] ?? 0));
       col.forEach((n, i) => (rows[n.id] = i));
       maxRows = Math.max(maxRows, col.length);
+    }
+    const colOf = (id: string) => TERMS.indexOf(graph.nodes.get(id)!.term);
+    if (focus && focusStyle === "reorder") {
+      const pairs = focus.edges
+        .filter((e) => graph.nodes.get(e.from)!.term === graph.nodes.get(e.to)!.term)
+        .map((e) => [e.from, e.to] as [string, string]);
+      Object.assign(
+        rows,
+        focusRows(
+          [...graph.nodes.keys()].map((id) => ({ id, col: colOf(id), row: rows[id] })),
+          new Set(focus.roles.keys()),
+          focus.edges,
+          pairs,
+          selection!.id,
+        ),
+      );
     }
     const specReqs = specReqIds(model);
     const load = termLoad(graph, catalog);
@@ -292,15 +353,63 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
           x: colX(TERMS.indexOf(n.term)),
           y: TOP + rows[n.id] * ROW_H,
         },
-        data: courseData(n, model, specReqs),
+        data: focus
+          ? courseData(n, model, specReqs, focus.roles.get(n.id) ?? "dim", focus.roles.has(n.id))
+          : courseData(n, model, specReqs, "none"),
         draggable: true,
         selectable: false,
       })),
     ];
-    return { nodes, rows, load, bandH };
-  }, [graph, order, model, current]);
-  // Order inside a term on the board, for the focus tree.
-  const rank = useCallback((id: string) => rows[id] ?? 999, [rows]);
+    // Lines only for the focused tree, each routed in its own lane between the boxes.
+    let edges: Edge[] = [];
+    if (focus) {
+      const routed = routeLanes(
+        focus.nodes.map((n) => ({ id: n.id, col: colOf(n.id), row: rows[n.id] })),
+        focus.edges.map((e, i) => ({ id: `${selection!.id}:${focusStyle}:${i}`, from: e.from, to: e.to })),
+        {
+          colLeft: colX,
+          rowTop: (r) => TOP + r * ROW_H,
+          nodeW: NODE_W,
+          nodeH: NODE_H,
+          colPitch: COL_W,
+          rowPitch: ROW_H,
+        },
+      );
+      const byId = new Map(routed.map((r) => [r.id, r]));
+      edges = focus.edges.flatMap((e, i): Edge<LaneData>[] => {
+        const id = `${selection!.id}:${focusStyle}:${i}`;
+        const r = byId.get(id);
+        if (!r) return [];
+        return [
+          {
+            id,
+            type: "lane",
+            source: e.from,
+            target: e.to,
+            data: { d: r.d },
+            zIndex: 0,
+            className: `lane-edge tone-${e.tone}`,
+            style: {
+              stroke: STROKE[e.tone],
+              strokeWidth: 2.25,
+              strokeDasharray: e.tone === "coreq" ? "1 5" : undefined,
+              strokeLinecap: e.tone === "coreq" ? "round" : undefined,
+            },
+            ariaLabel: `${e.from} ${e.kind === "coreq" ? "is a corequisite of" : "is a prerequisite of"} ${e.to}`,
+          },
+        ];
+      });
+    }
+    return { nodes, edges, load, bandH };
+  }, [graph, order, model, current, focus, focusStyle, selection]);
+
+  // Esc leaves the Focus view (the help box, when open, takes Esc first).
+  useEffect(() => {
+    if (!focus) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focus, onClose]);
 
   // React Flow moves the dragged node in this local copy; every drop snaps back to the layout
   // computed from the plan, which then reflects the move if it was allowed.
@@ -349,18 +458,24 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
 
   return (
     <DragOver.Provider value={drag}>
-      <div ref={wrap} className="graph-fill">
+      <div
+        ref={wrap}
+        className={`graph-fill${focus ? " focused" : ""}${focusStyle === "reorder" ? " focus-reorder" : ""}`}
+      >
         <ReactFlow
           key={model.plan.id}
           nodes={rfNodes}
+          edges={edges}
           proOptions={{ hideAttribution: true }}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onNodeDragStart={() => (drops.current = {})}
           onNodeDrag={onNodeDrag}
           onNodeDragStop={onNodeDragStop}
           // A click handler also keeps pointer events on nodes; the button's click bubbles up here.
           onNodeClick={(_e, n) => n.type === "course" && onSelect(n.id)}
+          onPaneClick={() => focus && onClose()}
           nodeDragThreshold={4}
           onInit={onInit}
           minZoom={view.zoom}
@@ -375,17 +490,24 @@ export function GraphView({ model, current, resetKey, onSelect, onMove, onClose 
         >
           <TermHeaders loads={load} current={current} />
         </ReactFlow>
-        {selection && (
-          <FocusTree
-            model={model}
-            current={current}
-            loads={load}
-            rank={rank}
-            onSelect={onSelect}
-            onMove={onMove}
-            onClose={onClose}
-          />
-        )}
+        {/* TEMPORARY: switch between the two Focus view trials. */}
+        <div className="focus-style" role="group" aria-label="Focus style">
+          <span>Focus style:</span>
+          <button
+            type="button"
+            aria-pressed={focusStyle === "route"}
+            onClick={() => chooseStyle("route")}
+          >
+            Lines only
+          </button>
+          <button
+            type="button"
+            aria-pressed={focusStyle === "reorder"}
+            onClick={() => chooseStyle("reorder")}
+          >
+            Re-order
+          </button>
+        </div>
         <HelpButton
           specTitle={model.plan.specialization !== "none" ? model.plan.specializationTitle : null}
         />

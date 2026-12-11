@@ -2,20 +2,28 @@
 
 A local planning tool for University of Waterloo CS students. Choose a program (BCS or BMath (CS)),
 a specialization and your current term. The whole screen is a tree graph of your degree: one column
-per term. The board itself has no lines; click a course to see its tree.
+per term. The board itself has no lines; click a course to focus on its tree.
 
 - **Help (?)**: the round **?** in the bottom-left corner (top-right on a phone) opens a short
   colour key and how-to. There is no legend strip on the board. Esc, clicking outside or the **?**
   again closes it.
 
-- **Trace**: click a course and its whole tree opens on a layer above the shaded board: everything
+- **Focus view**: click a course and the board focuses on it in place: the course (dark), everything
   you must take first (orange lines), what it leads to (blue lines) and its corequisites (yellow
-  boxes, dotted yellow line). The tree shows all eight terms (narrower where it has nothing, each
-  with its units), and is laid out so no box overlaps another and no line runs through a box: a
-  line that skips a term passes through a free lane in that column. The tree works like the board:
-  drag a course to another term or onto a course to swap, with the same rules, striping and
-  warnings, and the board underneath moves with it. Click a course in the tree to follow it; press
-  Esc, click outside the tree or close the side panel to go back to the board.
+  boxes, dotted yellow line) stay lit, and every other course fades but stays where it is and can
+  still be dragged onto. Each line runs in its own lane between the boxes, with rounded corners: it
+  leaves the right side of the earlier course and enters the left side of the later one at its own
+  port, turns in the gap between two columns, and a line that skips a term crosses along a row gap.
+  No line runs through a box or on top of another line. The board stays fully usable: drag a course
+  to another term or onto a course to swap, click another course to follow it, and press Esc, click
+  empty space or close the side panel to leave.
+
+  **Trial (temporary): two focus styles.** A switch next to the **?** (or `?focus=route|reorder`
+  in the URL) picks one:
+  - **Lines only** (default): no box moves; only the lines are routed.
+  - **Re-order**: the lit courses also slide up together in their columns (ordered to keep their
+    lines from crossing), faded ones below; the course you clicked keeps its row. Everything slides
+    back when the focus closes.
 - **Side panel**: kept to what the boxes can't show: the course code and title, a warning when
   the course is restricted or shares a term with its prerequisite (the amber **!**), the picker
   for a "one of" choice or a "Choose 1" slot, and "Also counts toward". Prerequisites and
@@ -63,9 +71,8 @@ per term. The board itself has no lines; click a course to see its tree.
   **The view stays put.** Zoom is fixed at the size that fits the eight terms across (at most 100%,
   at least 55%), and the board can only be panned within itself, so nothing can be pushed off
   screen. On a wide screen it doesn't move at all; on a phone it pans sideways (and down, if the
-  board is taller than the screen). The course tree works the same way: fitted, centred and fixed,
-  panning within the card only when it is wider than the screen. A move only touches the columns involved: the course lands at the
-  row you dropped it on, and every other course keeps its place. "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term,.
+  board is taller than the screen). The Focus view uses the same view. A move only touches the columns involved: the course lands at the
+  row you dropped it on, and every other course keeps its place. "Reset N changes" in the top bar clears every course pick and moves every course back to its suggested term.
 
 Every setting (program, specialization, term, selected course, picks and moves) is stored in the
 URL, so you can share a view as a link.
