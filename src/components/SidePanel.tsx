@@ -1,5 +1,5 @@
 import { TERMS, type ReqNode, type Term } from '../lib/types';
-import { describe, splitReq } from '../lib/reqTree';
+import { corequisites, describe, splitReq } from '../lib/reqTree';
 import type { Model } from '../model';
 import { catalog } from '../data';
 import type { SlotInfo } from '../lib/graph';
@@ -46,6 +46,7 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
   const heading = slot ? node!.title : s.id;
   const chip = node ? (node.origin === 'prereq' ? 'Prerequisite of your plan' : node.fills ? `Your pick · ${node.fills.title}` : node.group) : 'Elective option';
   const onPath = (c: string) => model.graph.nodes.has(c);
+  const coreqs = !slot && course ? corequisites(course.code, catalog) : [];
 
   let statusLine = '';
   if (slot) statusLine = `Choose ${slot.count > 1 ? `${slot.count} courses` : 'a course'} for this requirement.`;
@@ -211,6 +212,30 @@ export function SidePanel({ model, current, onSelect, onChoose, onClose, onMoveB
               </>
             )}
           </div>
+
+          {coreqs.length > 0 && (
+            <div className="side-section">
+              <h3>Corequisites · {coreqs.length}</h3>
+              <p className="kv">Take in the same term or earlier.</p>
+              {coreqs.map((g) => (
+                <div key={g.codes.join('|')} className="coreq-group">
+                  {g.codes.length > 1 && <p className="kv">One of:</p>}
+                  {g.from === 'reverse' && <p className="kv">Taken with (it lists {course.code} as a corequisite):</p>}
+                  {g.codes.map((c) => {
+                    const n = model.graph.nodes.get(c);
+                    return (
+                      <button key={c} type="button" className="chain-step coreq" onClick={() => onSelect(c)}>
+                        <span className="t">{n?.term ?? '—'}</span>
+                        <span className="c">{c}</span>
+                        <span className="n">{catalog.courses[c]?.title ?? ''}</span>
+                        {!n && <span className="badge">not on plan</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="side-section">
             <h3>Requisites</h3>

@@ -304,6 +304,18 @@ a:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.chain-step.coreq {
+  border: 1px dashed #b9b9b2;
+  background: #fff;
+}
+.chain-step.coreq .t {
+  color: var(--ink-2);
+}
+.coreq-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .pill-list {
   display: flex;
   flex-wrap: wrap;

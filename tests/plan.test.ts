@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TERMS, type Catalog, type Plan } from '../src/lib/types';
 import { compareByCatalogNumber, choiceKey } from '../src/lib/codes';
+import { corequisites } from '../src/lib/reqTree';
 import { groupMatches, courseEligibility, type Student } from '../src/lib/eligibility';
 import {
   ancestors,
@@ -283,5 +284,18 @@ group('moving courses between terms', () => {
 
   it('keeps old problems from blocking an unrelated move (CS 350 and ECE 222 both in 3A)', () => {
     expect(checkMoves(DH, catalog, {}, {}, { 'STAT 230': '1B' })).toEqual([]);
+  });
+});
+
+group('corequisites', () => {
+  it('lists CS 136L for CS 136 and CS 136 (or CS 146) for CS 136L', () => {
+    expect(corequisites('CS 136', catalog)).toEqual([{ codes: ['CS 136L'], from: 'own' }]);
+    expect(corequisites('CS 136L', catalog)).toEqual([{ codes: ['CS 136', 'CS 146'], from: 'own' }]);
+  });
+
+  it('adds courses that list this one as a corequisite without being listed back', () => {
+    const fromCs146 = corequisites('CS 146', catalog);
+    expect(fromCs146.some((g) => g.codes.includes('CS 136L'))).toBe(true);
+    expect(corequisites('CS 135', catalog)).toEqual([]);
   });
 });

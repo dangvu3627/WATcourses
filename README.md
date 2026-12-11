@@ -8,6 +8,9 @@ to what you take first, blue lines to what it unlocks (dashed lines are corequis
 - **Trace**: click a course to highlight everything you must take first (orange) and what it
   unlocks (blue). A side drawer lists the chain in term order, unlocks, corequisites,
   antirequisites, grade minimums, how many courses are left, and the Calendar's raw text.
+- **Corequisites**: the drawer lists a course's corequisites with their term on your plan (CS 136
+  shows CS 136L; CS 136L shows "one of" CS 136 or CS 146). A course that names this one as a
+  corequisite without being named back shows under "Taken with". Click one to jump to it.
 - **"One of" choices**: a course marked ▾ accepts alternatives (CS 136 or CS 146). Switch it in
   the drawer.
 - **"Choose 1" slots**: dashed nodes are choose-from requirements. Click one and pick a course;

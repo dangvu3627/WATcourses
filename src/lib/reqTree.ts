@@ -1,4 +1,4 @@
-import type { ReqNode } from './types';
+import type { Catalog, CourseCode, ReqNode } from './types';
 
 /** Flatten nested all/oneOf of the same kind and collapse single-item groups. */
 export function simplify(node: ReqNode): ReqNode {
@@ -166,3 +166,41 @@ export function restrictionGroupsFromText(body: string): string[] {
   return out;
 }
 
+
+/** One corequisite of a course: the courses that satisfy it, and which side lists it. */
+export interface CoreqGroup {
+  /** Any one of these satisfies the group (a single code for a plain corequisite). */
+  codes: CourseCode[];
+  /** 'own': the course's Calendar entry lists it; 'reverse': the other course lists this one. */
+  from: 'own' | 'reverse';
+}
+
+const reverseCoreqs = new WeakMap<Catalog, Map<CourseCode, CourseCode[]>>();
+
+/**
+ * A course's corequisites in both directions: those its own Calendar entry lists, then courses
+ * that list it as a corequisite but that it does not list back (shown as "Taken with").
+ */
+export function corequisites(code: CourseCode, catalog: Catalog): CoreqGroup[] {
+  let index = reverseCoreqs.get(catalog);
+  if (!index) {
+    index = new Map();
+    for (const [other, c] of Object.entries(catalog.courses)) {
+      for (const co of splitReq(c.req).coreq) {
+        for (const target of new Set(requisiteCodes(co))) {
+          if (!index.has(target)) index.set(target, []);
+          index.get(target)!.push(other);
+        }
+      }
+    }
+    reverseCoreqs.set(catalog, index);
+  }
+  const own: CoreqGroup[] = splitReq(catalog.courses[code]?.req ?? null)
+    .coreq.map((co) => ({ codes: [...new Set(requisiteCodes(co))], from: 'own' as const }))
+    .filter((g) => g.codes.length);
+  const listed = new Set(own.flatMap((g) => g.codes));
+  const reverse = (index.get(code) ?? [])
+    .filter((o) => o !== code && !listed.has(o))
+    .map((o) => ({ codes: [o], from: 'reverse' as const }));
+  return [...own, ...reverse];
+}
