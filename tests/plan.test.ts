@@ -24,6 +24,7 @@ import {
   defaultOption,
   minGradeOf,
   minGradeText,
+  offBoardPools,
 } from '../src/lib/graph';
 
 const root = join(import.meta.dirname, '..');
@@ -62,7 +63,7 @@ group('eligibility filter', () => {
     expect(courseEligibility(catalog.courses['ECE 222'], bcsDh).eligible).toBe(true);
   });
 
-  it('never shows a course restricted to another faculty unless the plan requires it', () => {
+  it('flags every restricted course and slot option instead of hiding it', () => {
     for (const p of [DH, NONE, plan('bmath--software-engineering'), plan('bcs--artificial-intelligence')]) {
       const g = resolvePlan(p, catalog);
       const student = { program: p.program, specializationTitle: p.specializationTitle, memberships: p.memberships };
@@ -72,7 +73,7 @@ group('eligibility filter', () => {
         if (!e.eligible) expect(n.restrictedNote, `${p.id}: ${n.code}`).toBeDefined();
       }
       for (const n of g.nodes.values()) {
-        for (const o of n.slot?.options ?? []) expect(courseEligibility(catalog.courses[o], student).eligible).toBe(true);
+        for (const o of n.slot?.options ?? []) expect(courseEligibility(catalog.courses[o], student).eligible, `${p.id}: ${o}`).toBe(!n.slot!.restricted?.includes(o));
       }
     }
   });
@@ -411,5 +412,39 @@ group('minimum prerequisite grade', () => {
     const req = { kind: 'oneOf' as const, items: [{ kind: 'course' as const, code: 'CS 135', minGrade: 60 }, { kind: 'course' as const, code: 'CS 145' }] };
     expect(describe(req)).toBe('CS 135 (≥60%) or CS 145');
     expect(describe(req, { grades: false })).toBe('CS 135 or CS 145');
+  });
+});
+
+group('restricted electives', () => {
+  const ai = plan('bcs--artificial-intelligence');
+  const open = resolvePlan(ai, catalog);
+  const slot = [...open.nodes.values()].find((n) => n.slot?.options.includes('ECE 380'))!;
+
+  it('offers a course whose level rule names another program, after the open ones', () => {
+    const { options, restricted } = slot.slot!;
+    expect(restricted).toContain('ECE 380');
+    expect(options.slice(-restricted!.length)).toEqual(restricted);
+  });
+
+  it('warns on the box when one is picked', () => {
+    const n = resolvePlan(ai, catalog, { [slot.id]: 'ECE 380' }).nodes.get('ECE 380')!;
+    expect(n.fills?.slotId).toBe(slot.id);
+    expect(n.restrictedNote?.join()).toContain('Level at least 3A');
+  });
+});
+
+group('requirements with no box on the board', () => {
+  it('lists breadth for every plan, and every pool is either on the board or listed', () => {
+    const ids = readdirSync(join(root, 'data', 'plans')).filter((f) => f.includes('--')).map((f) => f.replace('.json', ''));
+    expect(ids).toHaveLength(18);
+    for (const id of ids) {
+      const p = plan(id);
+      const off = offBoardPools(p);
+      expect(off.map((r) => r.id)).toEqual(['breadth-arts', 'breadth-science', 'breadth-either']);
+      expect(off.reduce((n, r) => n + r.count, 0)).toBe(8);
+      const g = resolvePlan(p, catalog);
+      const onBoard = new Set([...g.nodes.values()].map((n) => n.reqId));
+      for (const r of p.requirements) if (r.kind === 'pool' && !off.includes(r)) expect(onBoard.has(r.id), `${id} ${r.id}`).toBe(true);
+    }
   });
 });

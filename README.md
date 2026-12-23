@@ -4,8 +4,8 @@ A local planning tool for University of Waterloo CS students. Choose a program (
 a specialization and your current term. The whole screen is a tree graph of your degree: one column
 per term. The board itself has no lines; click a course to focus on its tree.
 
-- **Help (?)**: the round **?** in the bottom-left corner (top-right on a phone) opens a short
-  colour key and how-to. There is no legend strip on the board. Esc, clicking outside or the **?**
+- **Help (?)**: the round **?** in the bottom-left corner (in the top bar on a phone) opens a short
+  colour key. There is no legend strip on the board. Esc, clicking outside or the **?**
   again closes it.
 
 - **Focus view**: click a course and the board focuses on it in place: the course (dark), everything
@@ -26,6 +26,12 @@ per term. The board itself has no lines; click a course to focus on its tree.
   Focus view. On a computer it sits bottom-right, below the board's rows; if it would still cover
   part of the focused tree (a tall plan or a short window), the board shrinks just enough to clear
   it, and grows back when the panel closes. On a phone it is a bottom sheet.
+- **Footer**: under the board. It says this is an unofficial planner;
+  "Also required" lists the breadth courses (8 courses, 4.0 units), which have no set term and so no
+  box on the board and no place in the term loads; "Sources" links the Calendar pages and checklists
+  behind the plan.
+- **Requirements, as published**: the side panel shows a course's original requisite text when the
+  app couldn't read all of it (ACTSC 231).
 - **Min. grade**: in the Focus view, a course whose prerequisite needs a grade carries a
   `Min. 60%` tag in its bottom-right corner (not shown on the Board) (CS 136: 60% in CS 135). It follows the branch your plan takes, so CS 136
   after CS 145 has no tag. Hover the box to see which prerequisite it applies to.
@@ -122,10 +128,11 @@ Calendar questions that are still open, and the choices the app makes for now, a
 
 ## How the app decides things
 
-- **Eligibility.** A course is hidden if its Calendar rules shut out your program, e.g. "Enrolled
-  in H-Software Engineering" or "Not enrolled in BCS". A required course that is closed to you is
-  still shown, with an amber **!** and a warning in the drawer. Every option of a plan's "one of"
-  stays in its dropdown, restricted ones marked "⚠ restricted", so you can still pick one.
+- **Eligibility.** No course the plan names or lists is hidden. One whose Calendar rules shut out
+  your program, e.g. "Level at least 3A Computer Engineering" or "Not enrolled in BCS", stays on
+  the board with an amber **!** and a warning in the side panel. In pickers, restricted options come
+  last, marked "⚠ restricted", and don't affect how early a slot can go. Only prerequisite
+  alternatives open to other programs (CS 247 for CS 246) are left out.
 - **"One of" defaults.** The course the degree names (checklist or sequence) wins, e.g. CS 135,
   MATH 137/138; otherwise the lowest catalog number, with ties broken alphabetically by subject.
   An enriched course (CS 145/146, MATH 145–148, "E" courses such as CS 240E) is never the

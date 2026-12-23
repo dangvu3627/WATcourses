@@ -1,6 +1,12 @@
-# UW Course Path — v1 spec
+# WATcourses (was UW Course Path) — v1 spec
 
-Dec 7, 2026 · @D
+Dec 7, 2026 · @D · status updated Dec 23, 2026
+
+> **What changed since this was written.** The app was renamed WATcourses. The three views became one
+> full-screen board (the tree graph), and the side panel was cut down to what the boxes can't show.
+> Drag and drop, "Choose 1" picks and term loads were added. The sections below are the original
+> spec; where they differ, the README describes the app as built. The checklist under "What done
+> looks like" is current.
 
 ## What we're building
 
@@ -113,33 +119,35 @@ The API key is read only by `data:fetch` from `.env`, which is gitignored. The s
 
 ## What done looks like
 
-v1 is done when every box below is ticked on a clean clone.
+Checked on Dec 23, 2026. Items marked **Changed** were replaced by a later design decision, and
+describe what the app does now.
 
 **Runs**
 
-- [ ] `npm install && npm run dev` starts the app from the committed data snapshot, with no API key.
-- [ ] With `UW_API_KEY` in `.env`, `npm run data:fetch && npm run data:build` regenerates the snapshot and passes the build checks.
-- [ ] No console errors; layout works at 1280 px and at 390 px wide (the graph scrolls sideways on a phone).
+- [x] `npm install && npm run dev` starts the app from the committed data snapshot, with no API key.
+- [x] With `UW_API_KEY` in `.env`, `npm run data:fetch && npm run data:build` regenerates the snapshot and passes the build checks.
+- [x] No console errors; layout works at 1280 px and at 390 px wide (the graph scrolls sideways on a phone).
 
 **Data**
 
-- [ ] Every 2026–27 BCS and BMath (CS) plan with each valid specialization has a plan file that cites its sources.
-- [ ] At least 95% of requisite strings for courses named in CS plans parse fully; the rest show raw text and appear in the parse report.
-- [ ] Unit tests cover the parser with real API strings, the eligibility filter, the "one of" default rule, and ancestor and descendant tracing.
+- [x] Every 2026–27 BCS and BMath (CS) plan with each valid specialization has a plan file that cites its sources (18 plans).
+- [x] At least 95% of requisite strings for courses named in CS plans parse fully (99.5%); the rest show raw text in the side panel and appear in the parse report.
+- [x] Unit tests cover the parser with real API strings, the eligibility filter, the "one of" default rule, and ancestor and descendant tracing.
 
 **Behaviour, checked on BCS + Digital Hardware in 1A**
 
-- [ ] The path shows ECE 222 where plain BCS shows CS 251, plus ECE 124, 224, 327, 423 and the CS 450 / ECE 320 choice.
-- [ ] Setting specialization to None removes every ECE, MTE and GENE course from all three views.
-- [ ] No course restricted to another faculty's students appears anywhere.
-- [ ] CS 136 is the default where CS 136 or CS 146 is accepted; picking CS 146 shows only CS 146, keeps the dropdown, and updates the graph and trace.
-- [ ] Clicking CS 350 highlights its full prerequisite chain and lists it in term order; the remaining-course count matches.
-- [ ] Electives appear only in the Electives view, grouped with their rules.
-- [ ] Changing the current term to 2A marks 1A and 1B courses as done.
+- [x] The board shows ECE 222 where plain BCS shows CS 251, plus ECE 124, 224, 327, 423 and the CS 450 / ECE 320 choice.
+- [x] Setting specialization to None removes every ECE, MTE and GENE course from the board.
+- [x] **Changed:** courses restricted to other students are not hidden when the plan names or lists them; they get a warning (ECE 423, MTE 120).
+- [x] CS 136 is the default where CS 136 or CS 146 is accepted; picking CS 146 shows only CS 146, keeps the dropdown, and updates the graph and trace.
+- [x] **Changed:** clicking CS 350 highlights its full prerequisite chain on the board, in term columns. The side panel no longer repeats the chain or counts the remaining courses.
+- [x] **Changed:** electives with a term are "Choose 1" slots on the board. Breadth, which has no set term, is listed with its rules under "Also required" in the footer.
+- [x] Changing the current term to 2A marks 1A and 1B courses as done (grey boxes).
+- [x] The app links to its sources and says it is an unofficial planner (footer).
 
 **Matches the mockup**
 
-- [ ] Three views (Degree path, Tree graph, Electives), the profile bar and the side panel follow the [mockup](https://claude.ai/artifact/5P5kYrPUmv5RrdHSjDpj1d)'s layout and colours: orange for "take first", blue for "unlocked".
+- [x] **Changed:** one board instead of three views. The profile bar, the side panel and the colours follow the [mockup](https://claude.ai/artifact/5P5kYrPUmv5RrdHSjDpj1d): orange for "take first", blue for "unlocked".
 
 ## Notes for Claude Code
 
@@ -150,9 +158,9 @@ v1 is done when every box below is ticked on a clean clone.
 
 Open questions for Sam:
 
-- [ ] Should a 4xx pool slot default to a specific course, or stay an unfilled slot until the student picks?
-- [ ] Should enriched variants (CS 145/146, MATH 145/146/147) ever be the default, for example for students who started in them?
-- [ ] Should the eligibility filter also hide courses a student can't take until a level they won't reach in their plan?
+- [x] Should a 4xx pool slot default to a specific course, or stay an unfilled slot until the student picks? **Decided:** it stays unfilled.
+- [x] Should enriched variants (CS 145/146, MATH 145/146/147) ever be the default, for example for students who started in them? **Decided:** never; every dropdown offers them.
+- [x] Should the eligibility filter also hide courses a student can't take until a level they won't reach in their plan? **Decided:** no. Courses are never hidden for their level, only flagged with a warning.
 
 ## Sources
 

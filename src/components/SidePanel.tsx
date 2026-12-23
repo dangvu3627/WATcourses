@@ -20,7 +20,7 @@ interface Props {
 
 /**
  * The side panel: only what the boxes can't show. Title, warnings behind the amber "!",
- * the picker for a choice or slot, and the other categories a course could count toward.
+ * the published requirements when the app couldn't read them all, the picker for a choice or slot, and the other categories a course could count toward.
  * Prerequisites, grades, units and terms are on the board and in the Focus view.
  */
 export function SidePanel({ model, onChoose, onClose }: Props) {
@@ -34,9 +34,10 @@ export function SidePanel({ model, onChoose, onClose }: Props) {
   const onPath = (c: string) => model.graph.nodes.has(c);
   const sameTerm = node ? model.warnings(node.id).filter((w) => w.startsWith('Same term')) : [];
   const also = node ? model.overlaps(node.id) : [];
-  const optionLabel = (o: string, reqId: string | undefined) => {
-    const a = alsoText(model.alsoFor(o, reqId));
-    return `${o}${a ? ' ×2' : ''} · ${catalog.courses[o]?.title ?? ''}${a ? ` · ${a}` : ''}`;
+  const optionLabel = (o: string, info: SlotInfo) => {
+    const a = alsoText(model.alsoFor(o, info.reqId));
+    const restricted = info.restricted?.includes(o);
+    return `${o}${a ? ' ×2' : ''}${restricted ? ' ⚠' : ''} · ${catalog.courses[o]?.title ?? ''}${restricted ? ' · restricted' : ''}${a ? ` · ${a}` : ''}`;
   };
 
   return (
@@ -55,6 +56,14 @@ export function SidePanel({ model, onChoose, onClose }: Props) {
           {sameTerm.map((w) => (
             <p key={w}>{w} ({node!.term}); needs consent.</p>
           ))}
+        </div>
+      )}
+
+      {s.course && !s.course.fullyParsed && (
+        <div className="side-section">
+          <h3>Requirements, as published</h3>
+          <p className="kv">{s.course.requisiteText}</p>
+          <p className="kv muted">The app couldn't read all of this, so its lines may be incomplete.</p>
         </div>
       )}
 
@@ -98,7 +107,7 @@ export function SidePanel({ model, onChoose, onClose }: Props) {
             </option>
             {openOptions(slot, undefined, onPath).map((o) => (
               <option key={o} value={o}>
-                {optionLabel(o, slot.reqId)}
+                {optionLabel(o, slot)}
               </option>
             ))}
           </select>
@@ -118,7 +127,7 @@ export function SidePanel({ model, onChoose, onClose }: Props) {
             >
               {openOptions(node.fills, node.code, onPath).map((o) => (
                 <option key={o} value={o}>
-                  {optionLabel(o, node.fills!.reqId)}
+                  {optionLabel(o, node.fills!)}
                 </option>
               ))}
             </select>

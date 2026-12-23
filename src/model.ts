@@ -268,13 +268,8 @@ export function useModel(state: AppState): Model {
   const hiddenNote = useMemo(() => {
     const parts: string[] = [];
     const examples = graph.hidden.slice(0, 3).map((h) => h.code);
-    const n = graph.hidden.length;
-    if (n) {
-      parts.push(
-        `Hidden: ${n} course${n === 1 ? '' : 's'} whose Calendar rules exclude ${plan.program === 'bcs' ? 'BCS' : 'BMath (CS)'} students${
-          examples.length ? ` (e.g. ${examples.join(', ')})` : ''
-        }.`,
-      );
+    if (examples.length) {
+      parts.push(`Prerequisite alternatives open only to other programs are left out (e.g. ${examples.join(', ')}).`);
     }
     parts.push(
       plan.specialization === 'none'

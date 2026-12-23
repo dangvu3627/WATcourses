@@ -11,6 +11,7 @@ import { useUrlState } from './urlState';
 import { useModel } from './model';
 import { GraphView } from './components/GraphView';
 import { SidePanel } from './components/SidePanel';
+import { Footer } from './components/Footer';
 
 export default function App() {
   const [state, update] = useUrlState();
@@ -167,6 +168,7 @@ export default function App() {
           onMoveBack={moveBack}
         />
       </main>
+      <Footer model={model} />
     </div>
   );
 }

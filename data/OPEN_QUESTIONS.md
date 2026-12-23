@@ -14,6 +14,8 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
    never a default, for plan choices or prerequisite dropdowns. A test checks every plan.
 3. **Should the filter hide courses gated by level?** The app does not hide by level. A level rule
    only sets the earliest term in which a course can be placed.
+   **Decided:** never hide, only flag a warning. This also covers level rules tied to another
+   program (ECE 380, "Level at least 3A Computer Engineering").
 
 ## Default choices that override "lowest catalog number"
 
@@ -38,8 +40,8 @@ choice the app makes for now, so the app could still be built. Calendar year: 20
    catalog-number rule.
    **Decided:** flag a warning but let the student choose. Every option of a plan's "one of" stays
    in its dropdown, restricted ones marked "⚠ restricted"; a restricted course gets an amber "!" on
-   its box and a warning in the side panel. Pool electives the plan doesn't name are still hidden
-   when restricted.
+   its box and a warning in the side panel. Restricted pool electives are
+   offered the same way (see 3).
 9. **ECE 423** is required by the Digital Hardware checklist, but the Calendar restricts it to
    Software Engineering and BASc students. It stays on the path with a warning. This conflicts with
    the acceptance check "no course restricted to another faculty's students appears anywhere": a

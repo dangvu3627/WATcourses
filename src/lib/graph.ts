@@ -55,6 +55,21 @@ export interface SlotInfo {
   title: string;
   rule: string;
   options: CourseCode[];
+  /** Options the Calendar restricts to other students: offered, with a warning. */
+  restricted?: CourseCode[];
+}
+
+/** A slot's options the student is allowed to take (all of them when every one is restricted). */
+function openTo(slot: SlotInfo): CourseCode[] {
+  const ok = slot.options.filter((o) => !slot.restricted?.includes(o));
+  return ok.length ? ok : slot.options;
+}
+
+/** Pools the plan requires that have no slots on the board (breadth: the plan files set no term for it). */
+export function offBoardPools(plan: Plan): Extract<PlanRequirement, { kind: 'pool' }>[] {
+  return plan.requirements.filter(
+    (r): r is Extract<PlanRequirement, { kind: 'pool' }> => r.kind === 'pool' && !r.slotTerms && !r.onPath,
+  );
 }
 
 /** Key of a pool slot, used as its node id and as its key in `Choices`. */
@@ -104,7 +119,7 @@ export function courseUnits(catalog: Catalog, code: CourseCode): number {
 /** Units of a node: its course, or for a "Choose 1" slot the units its options share (0.5 when they differ). */
 export function nodeUnits(catalog: Catalog, node: GraphNode): number {
   if (node.code) return courseUnits(catalog, node.code);
-  const opts = node.slot?.options ?? [];
+  const opts = node.slot ? openTo(node.slot) : [];
   const values = new Set(opts.map((c) => courseUnits(catalog, c)));
   return values.size === 1 ? [...values][0] : 0.5;
 }
@@ -186,23 +201,18 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
   const title = (code: CourseCode) => course(code)?.title ?? '(not in the Calendar)';
 
   /**
-   * Options of a choice. Pools keep only eligible options and hide the rest. A plan's "one of" keeps
-   * every option (eligible ones first) so a student can still pick a restricted one, with a warning.
-   * Falls back to all options when none is eligible.
+   * Options of a plan's choice or pool: every option, eligible ones first. A restricted one can
+   * still be picked, with a warning.
    */
-  const filterOptions = (
+  const splitOptions = (
     options: CourseCode[],
-    where: string,
-    keepRestricted = false,
   ): { list: CourseCode[]; eligible: CourseCode[]; restricted: CourseCode[] } => {
     const known = options.filter((c) => course(c));
     options.filter((c) => !course(c)).forEach((c) => unknown.add(c));
     const ok = defaultOrder(known.filter((c) => elig(c).eligible));
     const bad = defaultOrder(known.filter((c) => !elig(c).eligible));
     if (ok.length === 0) return { list: defaultOrder(known.length ? known : options), eligible: [], restricted: bad };
-    if (keepRestricted) return { list: [...ok, ...bad], eligible: ok, restricted: bad };
-    bad.forEach((c) => hide(c, where));
-    return { list: ok, eligible: ok, restricted: [] };
+    return { list: [...ok, ...bad], eligible: ok, restricted: bad };
   };
 
   /** Earliest term of a course the student picked for a slot: the slot's own term. */
@@ -229,7 +239,7 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
         restrictedNote: e.eligible ? undefined : e.reasons,
       });
     } else if (req.kind === 'oneOf') {
-      const { list, eligible, restricted } = filterOptions(req.options, `${req.group}: ${req.options.join(' / ')}`, true);
+      const { list, eligible, restricted } = splitOptions(req.options);
       const preferred = defaultOption(req.default, eligible.length ? eligible : list);
       const key = choiceKey(req.options);
       const chosen = pick(key, list, preferred);
@@ -260,11 +270,11 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
       });
     } else if (req.kind === 'pool') {
       const options = poolOptions(req, catalog, plan);
-      const { list } = filterOptions(options, `${req.group}: ${req.title}`);
+      const { list, restricted } = splitOptions(options);
       if (!req.slotTerms && !req.onPath) continue;
       for (let i = 0; i < req.count; i++) {
         const id = slotId(req.id, i);
-        const info: SlotInfo = { reqId: req.id, index: i, count: req.count, title: req.title, rule: req.rule, options: req.ruleOnly ? [] : list };
+        const info: SlotInfo = { reqId: req.id, index: i, count: req.count, title: req.title, rule: req.rule, options: req.ruleOnly ? [] : list, restricted: restricted.length ? restricted : undefined };
         // The student's pick for this slot becomes a course on the path. A pick that is not an
         // option, or is already on the path (another slot or requirement), leaves the slot open.
         const picked = choices[id];
@@ -282,6 +292,7 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
             reqId: req.id,
             group: req.group,
             fills: { ...info, slotId: id },
+            restrictedNote: elig(picked).eligible ? undefined : elig(picked).reasons,
           });
           continue;
         }
@@ -346,6 +357,7 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
           origin: 'prereq',
           group: 'Prerequisite',
           choice: sel.choice,
+          restrictedNote: elig(sel.code).eligible ? undefined : elig(sel.code).reasons,
         });
         queue.push(sel.code);
       }
@@ -483,7 +495,7 @@ export function resolvePlan(plan: Plan, catalog: Catalog, choices: Choices = {},
     // Slots without a source term: the earliest term any of their options could be taken.
     for (const n of nodes.values()) {
       if (n.kind !== 'slot' || !n.termComputed || plan.requirements.some((r) => r.id === n.reqId && r.kind === 'pool' && r.slotTerms)) continue;
-      const options = n.slot!.options;
+      const options = openTo(n.slot!);
       let best = TERMS.length - 1;
       for (const code of options) {
         const c = course(code);
@@ -837,7 +849,7 @@ export function earliestTerm(
     }
   } else if (n.slot && n.slot.options.length) {
     const of = calendarEarliest(graph, catalog);
-    for (const code of n.slot.options) {
+    for (const code of openTo(n.slot)) {
       const c = catalog.courses[code];
       // Courses taught at Laurier (WLU) publish their requisites in the WLU calendar, not here:
       // unknown, not "none", so they don't lower the floor.
