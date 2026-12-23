@@ -68,12 +68,6 @@ a:focus-visible {
 .display {
   font-family: 'Space Grotesk', Inter, system-ui, sans-serif;
 }
-.brand p,
-.header-note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ink-3);
-}
 .field {
   display: flex;
   flex-direction: column;
@@ -122,17 +116,6 @@ a:focus-visible {
   height: 0;
   border-top: 3px dotted var(--coreq);
   border-radius: 0;
-}
-.btn {
-  padding: 6px 10px;
-  border-radius: 7px;
-  border: 1px solid #d9d9d4;
-  background: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--ink);
-  min-height: 32px;
 }
 .gnode {
   position: relative;
@@ -343,6 +326,8 @@ body,
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  color: var(--ink);
+  min-height: 32px;
 }
 
 /* ---------- Term columns in the graph ---------- */
@@ -437,12 +422,6 @@ body,
 }
 
 /* ---------- Toast ---------- */
-.swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
 .toast {
   position: absolute;
   top: 12px;
@@ -460,12 +439,6 @@ body,
   font-size: 13px;
   line-height: 1.45;
   box-shadow: 0 8px 24px rgba(17, 24, 39, 0.25);
-}
-.toast.info {
-  background: #eff6ff;
-  color: #1e3a8a;
-  border: 1px solid #bfdbfe;
-  box-shadow: 0 8px 24px rgba(30, 58, 138, 0.12);
 }
 .toast button {
   border: 0;
@@ -576,12 +549,6 @@ body,
 /* ---------- Warnings: same-term prerequisite, restricted course ---------- */
 :root {
   --warn: #d97706;
-}
-.toast.warn {
-  background: var(--warn-bg);
-  color: #78350f;
-  border: 1px solid #fcd34d;
-  box-shadow: 0 8px 24px rgba(120, 53, 15, 0.12);
 }
 .gnode.warn {
   border-color: var(--warn);
@@ -752,14 +719,6 @@ body,
 }
 .help-key li.wide {
   grid-column: 1 / -1;
-}
-.help-how {
-  margin-top: 10px !important;
-  padding-top: 8px !important;
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 3px;
-  color: var(--ink-3);
 }
 .key-tag {
   flex: none;

@@ -61,17 +61,6 @@ export default function App() {
     [state.moves, state.choices, model, update],
   );
 
-  const moveBack = useCallback(
-    (id: string) => {
-      const after = { ...state.moves };
-      delete after[id];
-      const problems = checkMoves(model.plan, catalog, state.choices, state.moves, after);
-      if (problems.length) setNotice(refusal(problems[0]));
-      else update({ moves: after });
-    },
-    [state.moves, state.choices, model.plan, update],
-  );
-
   const specs = specializationsFor(state.program);
   // Everything the user changed: moved courses plus course picks (slots and "one of" choices).
   const changes = Object.keys(state.moves).length + Object.keys(state.choices).length;
@@ -159,14 +148,7 @@ export default function App() {
             </button>
           </div>
         )}
-        <SidePanel
-          model={model}
-          current={state.term}
-          onSelect={select}
-          onChoose={choose}
-          onClose={close}
-          onMoveBack={moveBack}
-        />
+        <SidePanel model={model} onChoose={choose} onClose={close} />
       </main>
       <Footer model={model} />
     </div>
