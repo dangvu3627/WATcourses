@@ -70,9 +70,6 @@ Calendar / Open Data API ── npm run data:fetch ──▶ data/snapshot/*.jso
   CS school's 2026–present checklists and the suggested course sequences. Each plan file lists
   its sources.
 
-Calendar questions that are still open, and the choices the app makes for now, are in
-[`data/OPEN_QUESTIONS.md`](data/OPEN_QUESTIONS.md).
-
 ## How the app decides things
 
 - **Eligibility.** No course the plan names or lists is hidden. One whose Calendar rules shut out
@@ -96,11 +93,6 @@ Calendar questions that are still open, and the choices the app makes for now, a
   prerequisites, picked electives) follow their prerequisites, so moving STAT 230 earlier can
   move them earlier too. The checks live in `checkMoves` in `src/lib/graph.ts`.
 
-**Change from the spec's UI:** the spec asked for three views (Degree path, Tree graph and
-Electives) next to a side panel. At the user's request the app now shows only the tree graph, full
-screen, with the trace in a drawer. Choices and slot picks moved into that drawer, and drag and
-drop plus a load count per term (red when over 2.5 units) were added.
-
 ## Stack
 
 | Layer | Choice |
@@ -111,11 +103,9 @@ drop plus a load count per term (red when over 2.5 units) were added.
 | Data scripts | Node + TypeScript via `tsx`, `node-html-parser` for Calendar HTML |
 | Tests | Vitest |
 
-**Change from the spec's data source:** the spec names the Open Data API as the only source. The
-committed snapshot does come from it (terms 1261, 1265 and 1269). I added a second source, the
-public Kuali Calendar API, which is the source behind the official Undergraduate Calendar and
-needs no key. It serves as a keyless fallback and as a cross-check: `data/OPEN_QUESTIONS.md` lists
-where the two disagree. Calendar requisites come as structured HTML, so they have their own parser
+**Data sources:** the committed snapshot comes from the Open Data API (terms 1261, 1265 and 1269).
+The public Kuali Calendar API, the source behind the official Undergraduate Calendar, needs no key
+and serves as a fallback and a cross-check. Calendar requisites come as structured HTML, so they have their own parser
 (`src/lib/parseCalendar.ts`). Open Data text goes through `src/lib/parseText.ts`. Plan-course
 requisites parse fully at 99.5% from the Open Data API and at 99.5% from the Calendar.
 
@@ -125,6 +115,6 @@ requisites parse fully at 99.5% from the Open Data API and at 99.5% from the Cal
 src/lib/        pure logic: types, requisite parsers, eligibility, plan graph and tracing
 src/components/ tree graph (React Flow) and trace drawer
 scripts/        fetch, build, plan composition
-data/           plans, snapshot, build output, open questions
+data/           plans, snapshot, build output
 tests/          Vitest, with real fixtures
 ```
