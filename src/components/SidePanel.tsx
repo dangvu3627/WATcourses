@@ -1,4 +1,3 @@
-import type { Term } from '../lib/types';
 import type { Model } from '../model';
 import { catalog } from '../data';
 import type { SlotInfo } from '../lib/graph';
@@ -11,11 +10,8 @@ function openOptions(slot: SlotInfo, current: string | undefined, onPath: (code:
 
 interface Props {
   model: Model;
-  current: Term;
-  onSelect: (id: string) => void;
   onChoose: (key: string, code: string) => void;
   onClose: () => void;
-  onMoveBack: (id: string) => void;
 }
 
 /**
